@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">quietbox</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Ana Sayfa</string>
+    <string name="nav_dns">DNS</string>
+    <string name="nav_profiles">Stratejiler</string>
+    <string name="nav_settings">Ayarlar</string>
+
+    <!-- Notification & Quick Settings -->
+    <string name="vpn_channel_name">VPN Durumu</string>
+    <string name="vpn_channel_desc">quietbox yerel VPN bağlantısı etkin olduğunda gösterilir</string>
+    <string name="vpn_notification_title">quietbox aktif</string>
+    <string name="vpn_notification_stop">Kapat</string>
+    <string name="tile_off">Kapalı</string>
+    <string name="tile_on">Aktif</string>
+    <string name="tile_connecting">Bağlanıyor</string>
+
+    <!-- Dashboard -->
+    <string name="status_bypassing">Aktif</string>
+    <string name="status_connected">Bağlı</string>
+    <string name="status_connecting">Bağlanıyor</string>
+    <string name="status_disconnected">Kapalı</string>
+    <string name="status_bypassing_detail">Engelli sitelere erişim açık</string>
+    <string name="status_connected_detail">Çalışıyor, ancak test sitesi henüz açılmadı</string>
+    <string name="status_connecting_detail">Yerel VPN tüneli başlatılıyor</string>
+    <string name="status_disconnected_detail">Açmak için düğmeye basın</string>
+    <string name="action_turn_on">Aç</string>
+    <string name="action_turn_off">Kapat</string>
+    <string name="label_active_profile">Etkin profil</string>
+    <string name="label_none">Yok</string>
+    <string name="label_mode">Mod</string>
+    <string name="label_dns_server">DNS sunucusu</string>
+    <string name="label_covered_domains">Kapsanan alan adları</string>
+    <string name="label_all_sites">Tüm siteler</string>
+    <string name="label_technical_details">Teknik detaylar</string>
+    <string name="action_change">Değiştir</string>
+    <string name="action_start_setup">Kurulumu başlat</string>
+    <string name="vpn_footer_active">Yerel VPN çalışıyor. Uygulamayı arka plana alabilirsiniz.</string>
+    <string name="vpn_footer_ready">Yerel VPN hazır</string>
+    <string name="vpn_permission_denied">VPN izni verilmedi.</string>
+
+    <!-- Setup -->
+    <string name="setup_welcome_title">quietbox\'a hoş geldiniz</string>
+    <string name="setup_title">Kurulum</string>
+    <string name="setup_subtitle">Bağlantınızda nelerin engellendiğini ve bunların nasıl açılacağını bulur. Root gerektirmez; yerel VPN üzerinden çalışır.</string>
+    <string name="setup_step_dns">DNS sunucularını karşılaştır</string>
+    <string name="setup_step_sites">Siteleri kontrol et</string>
+    <string name="setup_step_strategy">Strateji bul</string>
+    <string name="setup_open_app">quietbox\'ı aç</string>
+    <string name="setup_run_again">Tekrar çalıştır</string>
+    <string name="setup_start">Başlat</string>
+    <string name="action_cancel">Vazgeç</string>
+    <string name="action_back">Geri</string>
+    <string name="setup_done_heading">Kurulum tamamlandı</string>
+    <string name="setup_sites_heading">Test edilecek siteler</string>
+    <string name="setup_add_site_label">Eklenecek site</string>
+    <string name="setup_add_site_placeholder">ornek.com</string>
+    <string name="setup_custom_empty">Eklediğiniz siteler burada görünür.</string>
+    <string name="action_add">Ekle</string>
+
+    <!-- DNS -->
+    <string name="dns_title">DNS</string>
+    <string name="dns_subtitle">quietbox açıkken cihazdaki DNS sorguları bu sunucuya yönlendirilir. Şifreli DNS\'e (DoH, DoT) yolda müdahale edilemez, düz DNS\'e ise sıkça edilir.</string>
+    <string name="dns_benchmark">Hız testi yap</string>
+    <string name="dns_benchmarking">Ölçülüyor…</string>
+    <string name="dns_custom_heading">Özel sunucu</string>
+    <string name="dns_address_label">Adres</string>
+    <string name="dns_address_placeholder">https://…, tls://… veya IP</string>
+    <string name="dns_best">En iyi</string>
+    <string name="dns_poisoned">Müdahale</string>
+    <string name="dns_no_reply">Yanıt yok</string>
+    <string name="dns_private_dns_warning_title">Sistem Özel DNS açık</string>
+    <string name="dns_private_dns_warning_body">Android\'in Özel DNS ayarı açıkken sistem bazı sorguları quietbox DNS yerine kendi sunucusuna gönderebilir. En iyi uyumluluk için Özel DNS\'i kapalı veya otomatik yapabilirsiniz.</string>
+    <string name="dns_open_network_settings">Ağ ayarları</string>
+
+    <!-- Profiles -->
+    <string name="profiles_title">Stratejiler</string>
+    <string name="profiles_subtitle">Bir profil, stratejisini tüm sitelere veya yalnızca eklediğiniz alan adlarına ve alt alan adlarına uygular.</string>
+    <string name="profiles_new">Yeni profil</string>
+    <string name="profiles_active">Etkin</string>
+    <string name="profiles_name_label">Profil adı</string>
+    <string name="profiles_strategy_label">Strateji bayrakları</string>
+    <string name="profiles_strategy_placeholder">--split-pos=1,midsld --disorder</string>
+    <string name="profiles_domains_label">Alan adları</string>
+    <string name="profiles_domains_empty">Alan adı eklemezseniz profil tüm sitelerde geçerli olur.</string>
+    <string name="profiles_add_domain_label">Eklenecek alan adı</string>
+    <string name="action_save">Kaydet</string>
+    <string name="action_use">Kullan</string>
+    <string name="action_delete">Sil</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_subtitle">Değişiklikler hemen kaydedilir.</string>
+    <string name="settings_appearance">Görünüm</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="theme_light">Açık</string>
+    <string name="settings_dynamic_color">Material You renkleri</string>
+    <string name="settings_dynamic_color_desc">Duvar kağıdınıza göre sistem renk paletini kullanır.</string>
+    <string name="settings_accent_color">Vurgu rengi</string>
+    <string name="settings_custom_color">Özel renk</string>
+    <string name="action_apply">Uygula</string>
+    <string name="settings_vpn_section">VPN ve Ağ</string>
+    <string name="settings_rerun_setup">Kurulum</string>
+    <string name="settings_rerun_setup_desc">Bağlantıyı yeniden test eder, DNS sunucusunu ve stratejiyi seçer.</string>
+    <string name="settings_app_filter">Uygulama filtresi</string>
+    <string name="settings_app_filter_desc">Hangi uygulamaların quietbox üzerinden geçeceğini seçin.</string>
+    <string name="settings_block_quic">QUIC engelleme (TCP\'ye düşür)</string>
+    <string name="settings_block_quic_desc">UDP/443 QUIC isteklerini düşürerek tarayıcıların DPI aşılabilen TCP/TLS bağlantısına geçmesini sağlar.</string>
+    <string name="settings_auto_start">Açılışta otomatik başlat</string>
+    <string name="settings_auto_start_desc">Cihaz yeniden başlatıldığında quietbox VPN\'ini otomatik olarak açar.</string>
+    <string name="settings_always_on_vpn">Her zaman açık VPN</string>
+    <string name="settings_always_on_vpn_desc">Android VPN ayarlarından her zaman açık VPN seçeneğini yönetin.</string>
+    <string name="settings_battery_opt">Pil optimizasyonu</string>
+    <string name="settings_battery_opt_desc">Arka planda kesilmemesi için pil kısıtlamasını kapatabilirsiniz.</string>
+    <string name="settings_open">Aç</string>
+    <string name="settings_about">Hakkında</string>
+    <string name="settings_engine">Paket altyapısı</string>
+    <string name="settings_engine_value">Android VpnService · Stream + TUN (Rust)</string>
+    <string name="settings_version">Sürüm</string>
+
+    <!-- App Filter -->
+    <string name="app_filter_title">Uygulama filtresi</string>
+    <string name="app_filter_mode_exclude">Seçilenleri hariç tut</string>
+    <string name="app_filter_mode_include">Sadece seçilenleri geçir</string>
+    <string name="app_filter_search">Uygulama ara</string>
+    <string name="app_filter_show_system">Sistem uygulamaları</string>
+    <string name="app_filter_empty">Eşleşen uygulama bulunamadı.</string>
+</resources>

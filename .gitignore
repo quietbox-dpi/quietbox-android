@@ -1,0 +1,27 @@
+# Gradle & Android
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.keystore
+*.jks
+
+# Generated native libraries & UniFFI bindings
+app/src/main/jniLibs/
+app/src/main/java/uniffi/
+
+# Rust
+rust/target/
+**/*.rs.bk
+
+# OS
+.DS_Store
+Thumbs.db

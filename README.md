@@ -1,0 +1,54 @@
+# quietbox-android
+
+The native Android app for quietbox, written in Kotlin and Jetpack Compose with a Rust core.
+It runs a local `VpnService` (no root required) that routes device DNS through encrypted DoH/DoT
+servers and applies stream-level DPI desync to outgoing HTTP/HTTPS connections.
+
+The UI is in Turkish only.
+
+## Architecture
+
+- `rust/`: Rust native library (`libquietbox_android.so`) exposed to Kotlin via UniFFI.
+  - Pure-Rust userspace TCP/IP TUN bridge (`smoltcp`) using `core-engine::stream` for DPI desync.
+  - Direct virtual DNS interception (port 53) backed by `dns-resolver`.
+  - UDP NAT relay with optional QUIC (UDP/443) drop to force TCP+TLS fallback.
+  - Auto-setup scanner backed by `blockcheck` (`stream_candidates`) and `quietbox-common`.
+- `app/`: Native Android app using Kotlin, Jetpack Compose (Material 3), `VpnService`,
+  `TileService` (Quick Settings), split tunneling, Material You + custom accent palette, and
+  Always-on VPN / boot auto-start.
+
+## Build
+
+### Automated (GitHub Actions)
+
+Every push and pull request builds the Rust library for `arm64-v8a`, `armeabi-v7a`, and `x86_64`,
+runs Rust and Android unit tests + lint, and uploads a debug APK artifact.
+
+### Local build
+
+Requires Android SDK (API 35), Android NDK (r27+), JDK 17/21, Rust toolchain, and `cargo-ndk`:
+
+```bash
+rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+cargo install cargo-ndk
+
+cd rust
+RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" \
+  cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../app/src/main/jniLibs build --release
+
+cargo run --features bindgen-cli --bin uniffi-bindgen -- \
+  generate --library ../app/src/main/jniLibs/arm64-v8a/libquietbox_android.so \
+  --language kotlin --out-dir ../app/src/main/java
+
+cd ..
+gradle assembleDebug
+```
+
+## Updating shared crates
+
+After pushing changes to `quietbox-core` or `quietbox-common`:
+
+```bash
+cd rust
+cargo update core-engine blockcheck dns-resolver quietbox-common
+```

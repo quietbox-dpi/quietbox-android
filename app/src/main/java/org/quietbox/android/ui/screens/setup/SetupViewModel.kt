@@ -1,0 +1,224 @@
+package org.quietbox.android.ui.screens.setup
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import org.quietbox.android.data.PreferencesRepository
+import org.quietbox.android.data.QuietboxRepository
+import org.quietbox.android.data.TurkishMapper
+import uniffi.quietbox_android.ScanCallback
+import uniffi.quietbox_android.UiBenchResult
+import uniffi.quietbox_android.UiProfile
+import uniffi.quietbox_android.UiScanReport
+import uniffi.quietbox_android.UiSiteStatus
+
+enum class SetupPhase {
+    IDLE,
+    DNS,
+    SITES,
+    STRATEGIES,
+    DONE,
+}
+
+enum class SiteCheckSeverity {
+    PENDING,
+    OK,
+    BLOCKED,
+    UNFIXABLE,
+}
+
+data class SiteCheckBadge(
+    val label: String,
+    val severity: SiteCheckSeverity,
+)
+
+data class SetupUiState(
+    val phase: SetupPhase = SetupPhase.IDLE,
+    val progress: Float = 0f,
+    val tryingText: String = "",
+    val resultText: String = "",
+    val resultStrategy: String = "",
+    val checks: Map<String, SiteCheckBadge> = emptyMap(),
+) {
+    val isRunning: Boolean
+        get() = phase == SetupPhase.DNS || phase == SetupPhase.SITES || phase == SetupPhase.STRATEGIES
+}
+
+class SetupViewModel(
+    private val repository: QuietboxRepository,
+    private val preferences: PreferencesRepository,
+    private val stopVpnBeforeScan: () -> Unit,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(SetupUiState())
+    val uiState: StateFlow<SetupUiState> = _uiState.asStateFlow()
+
+    private val blockedDomains = mutableListOf<String>()
+
+    fun startScan() {
+        if (_uiState.value.isRunning) return
+        val sites = repository.activeProbeDomains()
+        if (sites.isEmpty()) {
+            repository.showNotice("Önce en az bir site açın.")
+            return
+        }
+
+        stopVpnBeforeScan()
+        blockedDomains.clear()
+        _uiState.value = SetupUiState(
+            phase = SetupPhase.DNS,
+            checks = sites.associateWith { SiteCheckBadge("Bekliyor", SiteCheckSeverity.PENDING) },
+        )
+
+        repository.startScan(
+            domains = sites,
+            callback = object : ScanCallback {
+                override fun onDnsResults(results: List<UiBenchResult>, recommendedSpec: String?) {
+                    repository.setBenchResults(results)
+                    if (recommendedSpec != null) {
+                        viewModelScope.launch {
+                            repository.updateConfig(reloadVpn = false) { it.copy(dnsServer = recommendedSpec) }
+                        }
+                    }
+                    _uiState.update { state ->
+                        state.copy(
+                            phase = SetupPhase.SITES,
+                            checks = state.checks.keys.associateWith {
+                                SiteCheckBadge("Kontrol ediliyor", SiteCheckSeverity.PENDING)
+                            },
+                        )
+                    }
+                }
+
+                override fun onBaseline(domain: String, status: UiSiteStatus, isDpiBlocked: Boolean) {
+                    if (isDpiBlocked) {
+                        synchronized(blockedDomains) {
+                            if (!blockedDomains.contains(domain)) blockedDomains.add(domain)
+                        }
+                    }
+                    updateSite(domain, status, isDpiBlocked)
+                }
+
+                override fun onTrying(index: Int, total: Int, strategy: String) {
+                    val snapshot = synchronized(blockedDomains) { blockedDomains.toList() }
+                    _uiState.update { state ->
+                        val nextChecks = state.checks.toMutableMap()
+                        for (d in snapshot) {
+                            nextChecks[d] = SiteCheckBadge("Kontrol ediliyor", SiteCheckSeverity.PENDING)
+                        }
+                        state.copy(
+                            phase = SetupPhase.STRATEGIES,
+                            progress = if (total > 0) index.toFloat() / total.toFloat() else 0f,
+                            tryingText = "Strateji deneniyor: ${index + 1} / $total",
+                            checks = nextChecks,
+                        )
+                    }
+                }
+
+                override fun onProbe(domain: String, status: UiSiteStatus, isDpiBlocked: Boolean) {
+                    updateSite(domain, status, isDpiBlocked)
+                }
+
+                override fun onComplete(report: UiScanReport) {
+                    viewModelScope.launch { handleComplete(report) }
+                }
+
+                override fun onError(message: String) {
+                    _uiState.update { it.copy(phase = SetupPhase.IDLE, progress = 0f, tryingText = "") }
+                    repository.showNotice("Kurulum durdu: ${TurkishMapper.error(message)}")
+                }
+            },
+        )
+    }
+
+    fun cancelScan() {
+        repository.cancelScan()
+        _uiState.value = SetupUiState(phase = SetupPhase.IDLE)
+    }
+
+    fun resetToIdle() {
+        if (!_uiState.value.isRunning) {
+            _uiState.value = SetupUiState(phase = SetupPhase.IDLE)
+        }
+    }
+
+    private fun updateSite(domain: String, status: UiSiteStatus, isDpiBlocked: Boolean) {
+        val badge = siteBadge(status, isDpiBlocked)
+        _uiState.update { state ->
+            state.copy(checks = state.checks + (domain to badge))
+        }
+    }
+
+    private suspend fun handleComplete(report: UiScanReport) {
+        val opened = report.openedDomains.toSet()
+        val finalChecks = report.baseline.associate { item ->
+            val effectiveStatus = if (opened.contains(item.domain)) UiSiteStatus.OK else item.status
+            val effectiveDpi = if (opened.contains(item.domain)) false else item.isDpiBlocked
+            item.domain to siteBadge(effectiveStatus, effectiveDpi)
+        }
+
+        val blocked = report.blockedCount
+        val unfixable = report.baseline.count { it.status != UiSiteStatus.OK && !it.isDpiBlocked }
+        val winnerStrategy = report.winnerStrategy
+
+        val sb = StringBuilder()
+        if (winnerStrategy != null) {
+            val newProfile = UiProfile(
+                name = TurkishMapper.SCAN_PROFILE,
+                strategy = winnerStrategy,
+                // Probe domains only verify bypass; saved Automatic profile applies to all sites.
+                domains = emptyList(),
+            )
+            repository.updateConfig(reloadVpn = false) { cfg ->
+                val list = cfg.profiles.toMutableList()
+                val existing = list.indexOfFirst { it.name == TurkishMapper.SCAN_PROFILE }
+                if (existing >= 0) list[existing] = newProfile else list.add(newProfile)
+                cfg.copy(
+                    dnsServer = report.recommendedDns,
+                    healthSite = report.openedDomains.firstOrNull().orEmpty(),
+                    active = TurkishMapper.SCAN_PROFILE,
+                    profiles = list,
+                )
+            }
+            sb.append(
+                "Açılan engelli site: ${report.openedDomains.size} / $blocked. " +
+                    "\"${TurkishMapper.shownProfile(TurkishMapper.SCAN_PROFILE)}\" profili olarak kaydedildi.",
+            )
+        } else {
+            repository.updateConfig(reloadVpn = false) { it.copy(dnsServer = report.recommendedDns) }
+            if (blocked == 0) {
+                sb.append("Paket incelemesiyle engellenen site yok, bu yüzden yalnızca DNS değiştirildi.")
+            } else {
+                sb.append("$blocked engelli sitenin hiçbiri açılamadı. Yalnızca DNS değiştirildi.")
+            }
+        }
+        if (unfixable > 0) {
+            sb.append("\n$unfixable siteye DNS veya IP engeli yüzünden ulaşılamadı. Stratejiler bunu çözemez.")
+        }
+
+        preferences.setSetupCompleted(true)
+        _uiState.value = SetupUiState(
+            phase = SetupPhase.DONE,
+            progress = 1f,
+            resultText = sb.toString(),
+            resultStrategy = winnerStrategy.orEmpty(),
+            checks = finalChecks,
+        )
+    }
+
+    private fun siteBadge(status: UiSiteStatus, isDpiBlocked: Boolean): SiteCheckBadge = when {
+        status == UiSiteStatus.OK -> SiteCheckBadge("Erişilebilir", SiteCheckSeverity.OK)
+        isDpiBlocked -> SiteCheckBadge("Engelli", SiteCheckSeverity.BLOCKED)
+        status == UiSiteStatus.DNS_FAILED -> SiteCheckBadge("DNS yanıtı yok", SiteCheckSeverity.UNFIXABLE)
+        else -> SiteCheckBadge("IP engelli", SiteCheckSeverity.UNFIXABLE)
+    }
+
+    override fun onCleared() {
+        repository.cancelScan()
+        super.onCleared()
+    }
+}

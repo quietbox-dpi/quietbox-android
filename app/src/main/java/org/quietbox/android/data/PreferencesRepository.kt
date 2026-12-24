@@ -1,0 +1,104 @@
+package org.quietbox.android.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+enum class ThemeMode(val key: String) {
+    SYSTEM("system"),
+    DARK("dark"),
+    LIGHT("light");
+
+    companion object {
+        fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.key == key } ?: DARK
+    }
+}
+
+enum class SplitTunnelMode(val key: String) {
+    EXCLUDE("exclude"),
+    INCLUDE("include");
+
+    companion object {
+        fun fromKey(key: String?): SplitTunnelMode = entries.firstOrNull { it.key == key } ?: EXCLUDE
+    }
+}
+
+data class AndroidPreferences(
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val dynamicColor: Boolean = false,
+    val splitTunnelMode: SplitTunnelMode = SplitTunnelMode.EXCLUDE,
+    val splitTunnelPackages: Set<String> = emptySet(),
+    val blockQuic: Boolean = true,
+    val autoStartOnBoot: Boolean = false,
+    val setupCompleted: Boolean = false,
+)
+
+private val Context.androidPrefsStore: DataStore<Preferences> by preferencesDataStore(name = "android_prefs")
+
+class PreferencesRepository(private val context: Context) {
+    private object Keys {
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val SPLIT_MODE = stringPreferencesKey("split_tunnel_mode")
+        val SPLIT_PACKAGES = stringSetPreferencesKey("split_tunnel_packages")
+        val BLOCK_QUIC = booleanPreferencesKey("block_quic")
+        val AUTO_START_ON_BOOT = booleanPreferencesKey("auto_start_on_boot")
+        val SETUP_COMPLETED = booleanPreferencesKey("setup_completed")
+    }
+
+    val preferences: Flow<AndroidPreferences> = context.androidPrefsStore.data.map { p ->
+        AndroidPreferences(
+            themeMode = ThemeMode.fromKey(p[Keys.THEME_MODE]),
+            dynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
+            splitTunnelMode = SplitTunnelMode.fromKey(p[Keys.SPLIT_MODE]),
+            splitTunnelPackages = p[Keys.SPLIT_PACKAGES] ?: emptySet(),
+            blockQuic = p[Keys.BLOCK_QUIC] ?: true,
+            autoStartOnBoot = p[Keys.AUTO_START_ON_BOOT] ?: false,
+            setupCompleted = p[Keys.SETUP_COMPLETED] ?: false,
+        )
+    }
+
+    suspend fun current(): AndroidPreferences = preferences.first()
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.androidPrefsStore.edit { it[Keys.THEME_MODE] = mode.key }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        context.androidPrefsStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setSplitTunnelMode(mode: SplitTunnelMode) {
+        context.androidPrefsStore.edit { it[Keys.SPLIT_MODE] = mode.key }
+    }
+
+    suspend fun toggleSplitTunnelPackage(packageName: String) {
+        context.androidPrefsStore.edit { prefs ->
+            val current = prefs[Keys.SPLIT_PACKAGES]?.toMutableSet() ?: mutableSetOf()
+            if (!current.add(packageName)) {
+                current.remove(packageName)
+            }
+            prefs[Keys.SPLIT_PACKAGES] = current
+        }
+    }
+
+    suspend fun setBlockQuic(enabled: Boolean) {
+        context.androidPrefsStore.edit { it[Keys.BLOCK_QUIC] = enabled }
+    }
+
+    suspend fun setAutoStartOnBoot(enabled: Boolean) {
+        context.androidPrefsStore.edit { it[Keys.AUTO_START_ON_BOOT] = enabled }
+    }
+
+    suspend fun setSetupCompleted(completed: Boolean) {
+        context.androidPrefsStore.edit { it[Keys.SETUP_COMPLETED] = completed }
+    }
+}
