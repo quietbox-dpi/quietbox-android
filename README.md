@@ -36,8 +36,9 @@ cd rust
 RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" \
   cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -o ../app/src/main/jniLibs build --release
 
+cargo build --lib
 cargo run --features bindgen-cli --bin uniffi-bindgen -- \
-  generate --library ../app/src/main/jniLibs/arm64-v8a/libquietbox_android.so \
+  generate --library target/debug/libquietbox_android.so \
   --language kotlin --out-dir ../app/src/main/java
 
 cd ..
