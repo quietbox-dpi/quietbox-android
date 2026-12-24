@@ -61,7 +61,10 @@ jobs:
         with:
           workspaces: rust -> target
 
-      - uses: taiki-e/install-action@cargo-ndk
+      - uses: cargo-bins/cargo-binstall@main
+
+      - name: Install cargo-ndk
+        run: cargo binstall -y cargo-ndk
 
       - name: Install Android NDK and SDK 35
         run: |
