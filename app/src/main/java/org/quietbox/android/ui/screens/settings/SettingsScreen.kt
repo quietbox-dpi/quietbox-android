@@ -208,7 +208,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    val applyCustomHex = {
+                    val applyCustomHex: () -> Unit = {
                         val parsed = QuietboxPalette.parseHex(hexInput)
                         if (parsed != null) {
                             scope.launch {
