@@ -136,14 +136,14 @@ pub async fn run_unix_tun(
                         break;
                     }
                 }
-                Ok(Err(e)) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Ok(Err(e)) if e.kind() == io::ErrorKind::Interrupted => {}
                 Ok(Err(_)) => break,
-                Err(_) => continue,
+                Err(_) => {}
             }
         }
     });
 
-    let write_fd = async_fd.clone();
+    let write_fd = async_fd;
     let write_stop = stop.clone();
     let writer = tokio::spawn(async move {
         while !write_stop.load(Ordering::Relaxed) {
@@ -157,9 +157,9 @@ pub async fn run_unix_tun(
                 });
                 match res {
                     Ok(Ok(_)) => break,
-                    Ok(Err(e)) if e.kind() == io::ErrorKind::Interrupted => continue,
+                    Ok(Err(e)) if e.kind() == io::ErrorKind::Interrupted => {}
                     Ok(Err(_)) => return,
-                    Err(_) => continue,
+                    Err(_) => {}
                 }
             }
         }

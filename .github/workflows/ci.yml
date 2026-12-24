@@ -34,7 +34,12 @@ jobs:
 
       - name: Run cargo clippy
         working-directory: rust
-        run: cargo clippy --all-targets -- -D warnings
+        run: |
+          set -o pipefail
+          cargo clippy --all-targets -- -D warnings 2>&1 | tee /tmp/clippy.log || {
+            grep -E "(^error|^warning|-->)" /tmp/clippy.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
 
   android-build:
     name: Build Android APK
@@ -98,7 +103,12 @@ jobs:
           gradle-version: "8.11.1"
 
       - name: Run Android unit tests, lint, and assemble Debug APK
-        run: gradle testDebugUnitTest lintDebug assembleDebug
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest lintDebug assembleDebug 2>&1 | tee /tmp/gradle.log || {
+            grep -E "(^e: |FAILURE:|> Task .* FAILED|Error:|Exception)" /tmp/gradle.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
