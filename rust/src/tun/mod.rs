@@ -113,7 +113,8 @@ pub async fn run_unix_tun(
     // SAFETY: Android VpnService.establish().detachFd() transfers sole ownership of `tun_fd` to Rust.
     let owned = unsafe { OwnedFd::from_raw_fd(tun_fd) };
     set_nonblocking(owned.as_raw_fd())?;
-    let async_fd = Arc::new(AsyncFd::new(owned)?);
+    // SAFETY: `owned` is a valid, open non-blocking TUN descriptor owned exclusively by `AsyncFd`.
+    let async_fd = Arc::new(unsafe { AsyncFd::register(owned)? });
 
     let (in_tx, in_rx) = mpsc::channel::<Vec<u8>>(256);
     let (out_tx, mut out_rx) = mpsc::channel::<Vec<u8>>(256);

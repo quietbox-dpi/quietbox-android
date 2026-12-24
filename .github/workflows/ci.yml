@@ -36,7 +36,7 @@ jobs:
         working-directory: rust
         run: |
           set -o pipefail
-          cargo clippy --all-targets -- -D warnings 2>&1 | tee /tmp/clippy.log || {
+          cargo clippy --color=never --all-targets -- -D warnings 2>&1 | tee /tmp/clippy.log || {
             grep -E "(^error|^warning|-->)" /tmp/clippy.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
@@ -105,7 +105,7 @@ jobs:
       - name: Run Android unit tests, lint, and assemble Debug APK
         run: |
           set -o pipefail
-          gradle testDebugUnitTest lintDebug assembleDebug 2>&1 | tee /tmp/gradle.log || {
+          gradle testDebugUnitTest lintDebug assembleDebug --console=plain 2>&1 | tee /tmp/gradle.log || {
             grep -E "(^e: |FAILURE:|> Task .* FAILED|Error:|Exception)" /tmp/gradle.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
