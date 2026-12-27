@@ -2,21 +2,38 @@ package org.quietbox.android.vpn
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.quietbox.android.MainActivity
 import org.quietbox.android.R
 
 class QuietboxTileService : TileService() {
 
+    private var listening: Job? = null
+
     override fun onStartListening() {
         super.onStartListening()
-        refreshTile()
+        listening?.cancel()
+        listening = CoroutineScope(Dispatchers.Main.immediate).launch {
+            VpnStateHolder.linkState.collect { refreshTile(it) }
+        }
+    }
+
+    override fun onStopListening() {
+        listening?.cancel()
+        super.onStopListening()
+    }
+
+    override fun onDestroy() {
+        listening?.cancel()
+        super.onDestroy()
     }
 
     override fun onClick() {
@@ -54,9 +71,8 @@ class QuietboxTileService : TileService() {
         }
     }
 
-    private fun refreshTile() {
+    private fun refreshTile(link: LinkState) {
         val tile = qsTile ?: return
-        val link = VpnStateHolder.linkState.value
         tile.state = when (link) {
             LinkState.DISCONNECTED -> Tile.STATE_INACTIVE
             LinkState.CONNECTING, LinkState.CONNECTED, LinkState.BYPASSING -> Tile.STATE_ACTIVE
@@ -69,16 +85,5 @@ class QuietboxTileService : TileService() {
             }
         }
         tile.updateTile()
-    }
-
-    companion object {
-        fun requestUpdate(context: Context) {
-            runCatching {
-                requestListeningState(
-                    context.applicationContext,
-                    ComponentName(context.applicationContext, QuietboxTileService::class.java),
-                )
-            }
-        }
     }
 }
