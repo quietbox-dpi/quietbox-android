@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -36,6 +37,8 @@ import uniffi.quietbox_android.stopTunnel
 class QuietboxVpnService : VpnService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var healthJob: Job? = null
+    private var startJob: Job? = null
+    private val tunnelLock = Any()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -47,15 +50,13 @@ class QuietboxVpnService : VpnService() {
                 serviceScope.launch { handleReload() }
                 return START_STICKY
             }
-            ACTION_RESTART -> {
-                promoteToForeground(getString(R.string.status_connecting))
-                serviceScope.launch { startVpnTunnel() }
-                return START_STICKY
-            }
             else -> {
-                // Covers both explicit ACTION_START and Android Always-on VPN system start (null action).
+                // Covers ACTION_START, ACTION_RESTART and Android Always-on VPN system start (null action).
                 promoteToForeground(getString(R.string.status_connecting))
-                serviceScope.launch { startVpnTunnel() }
+                VpnStateHolder.setError(null)
+                VpnStateHolder.setLinkState(LinkState.CONNECTING)
+                startJob?.cancel()
+                startJob = serviceScope.launch { startVpnTunnel() }
                 return START_STICKY
             }
         }
@@ -73,10 +74,6 @@ class QuietboxVpnService : VpnService() {
     }
 
     private suspend fun startVpnTunnel() {
-        VpnStateHolder.setError(null)
-        VpnStateHolder.setLinkState(LinkState.CONNECTING)
-        QuietboxTileService.requestUpdate(this)
-
         val app = application as QuietboxApp
         val prefs = app.preferencesRepository.current()
         val configPath = app.configFile.absolutePath
@@ -97,37 +94,41 @@ class QuietboxVpnService : VpnService() {
 
         applySplitTunneling(builder, prefs.splitTunnelMode, prefs.splitTunnelPackages)
 
-        val tunInterface = try {
-            builder.establish()
-        } catch (e: Exception) {
-            VpnStateHolder.setError(e.message ?: getString(R.string.vpn_permission_denied))
-            teardown()
-            return
-        }
+        val job = currentCoroutineContext()
+        synchronized(tunnelLock) {
+            // Stopped or restarted while connecting.
+            if (!job.isActive) return
 
-        if (tunInterface == null) {
-            VpnStateHolder.setError(getString(R.string.vpn_permission_denied))
-            teardown()
-            return
-        }
+            val tunInterface = try {
+                builder.establish()
+            } catch (e: Exception) {
+                VpnStateHolder.setError(e.message ?: getString(R.string.vpn_permission_denied))
+                teardown()
+                return
+            }
 
-        val tunFd = tunInterface.detachFd()
-        try {
-            startTunnel(tunFd, configPath, prefs.blockQuic)
-        } catch (e: QuietboxException) {
-            VpnStateHolder.setError(TurkishMapper.error(e.userReason()))
-            teardown()
-            return
-        } catch (e: Exception) {
-            VpnStateHolder.setError(TurkishMapper.error(e.message.orEmpty()))
-            teardown()
-            return
-        }
+            if (tunInterface == null) {
+                VpnStateHolder.setError(getString(R.string.vpn_permission_denied))
+                teardown()
+                return
+            }
 
-        VpnStateHolder.setLinkState(LinkState.CONNECTED)
-        updateNotification(buildStatusSubtitle())
-        QuietboxTileService.requestUpdate(this)
-        startHealthMonitor()
+            try {
+                startTunnel(tunInterface.detachFd(), configPath, prefs.blockQuic)
+            } catch (e: QuietboxException) {
+                VpnStateHolder.setError(TurkishMapper.error(e.userReason()))
+                teardown()
+                return
+            } catch (e: Exception) {
+                VpnStateHolder.setError(TurkishMapper.error(e.message.orEmpty()))
+                teardown()
+                return
+            }
+
+            VpnStateHolder.setLinkState(LinkState.CONNECTED)
+            updateNotification(buildStatusSubtitle())
+            startHealthMonitor()
+        }
     }
 
     private suspend fun handleReload() {
@@ -204,7 +205,6 @@ class QuietboxVpnService : VpnService() {
                     )
                     VpnStateHolder.setHealth(health.dnsLatencyMs, health.bypassOpen)
                     updateNotification(buildStatusSubtitle())
-                    QuietboxTileService.requestUpdate(this@QuietboxVpnService)
                 }
                 delay(30_000L)
             }
@@ -225,11 +225,13 @@ class QuietboxVpnService : VpnService() {
     }
 
     private fun teardown(stopService: Boolean = true) {
-        healthJob?.cancel()
-        healthJob = null
-        runCatching { stopTunnel() }
-        VpnStateHolder.setLinkState(LinkState.DISCONNECTED)
-        QuietboxTileService.requestUpdate(this)
+        synchronized(tunnelLock) {
+            healthJob?.cancel()
+            healthJob = null
+            startJob?.cancel()
+            runCatching { stopTunnel() }
+            VpnStateHolder.setLinkState(LinkState.DISCONNECTED)
+        }
         if (stopService) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
