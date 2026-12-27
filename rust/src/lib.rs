@@ -18,7 +18,7 @@ use std::{
     },
 };
 use tokio::task::AbortHandle;
-use tun::RuntimeState;
+use tun::{RuntimeState, tcp::Bypass};
 
 uniffi::setup_scaffolding!();
 
@@ -72,12 +72,12 @@ fn load_runtime_state(config_path: &str, block_quic: bool) -> Result<RuntimeStat
         .parse()
         .or_else(|_| Config::default().dns_server.parse())
         .map_err(|e: String| QuietboxError::InvalidInput { reason: e })?;
-    let profile = cfg
+    let bypass = cfg
         .active_profile()
         .filter(|p| matches!(p.strategy.kind, Kind::Stream(_)))
         .cloned()
-        .map(Arc::new);
-    Ok(RuntimeState { dns: Arc::new(dns), profile, block_quic })
+        .map(|p| Arc::new(Bypass::new(p)));
+    Ok(RuntimeState { dns: Arc::new(dns), bypass, block_quic })
 }
 
 #[uniffi::export]

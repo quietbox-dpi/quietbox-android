@@ -6,7 +6,6 @@ pub mod tcp;
 pub mod udp;
 
 use arc_swap::ArcSwap;
-use core_engine::config::Profile;
 use dns_resolver::Server;
 use packet::{Transport, is_virtual_dns, parse_ip_packet};
 use std::{
@@ -17,7 +16,7 @@ use std::{
     },
     time::Duration,
 };
-use tcp::TcpStack;
+use tcp::{Bypass, TcpStack};
 use tokio::{
     sync::{Notify, mpsc},
     time::sleep,
@@ -28,7 +27,7 @@ pub const TUN_MTU: usize = 1500;
 
 pub struct RuntimeState {
     pub dns: Arc<Server>,
-    pub profile: Option<Arc<Profile>>,
+    pub bypass: Option<Arc<Bypass>>,
     pub block_quic: bool,
 }
 
@@ -121,7 +120,9 @@ pub async fn run_unix_tun(
 
     let read_fd = async_fd.clone();
     let read_stop = stop.clone();
-    let reader = tokio::spawn(async move {
+    // Aborted on drop, which closes the TUN: stopping must not wait for one more packet.
+    let mut io_tasks = tokio::task::JoinSet::new();
+    io_tasks.spawn(async move {
         let mut buf = vec![0u8; TUN_MTU + 64];
         while !read_stop.load(Ordering::Relaxed) {
             let Ok(mut guard) = read_fd.readable().await else { break };
@@ -146,7 +147,7 @@ pub async fn run_unix_tun(
 
     let write_fd = async_fd;
     let write_stop = stop.clone();
-    let writer = tokio::spawn(async move {
+    io_tasks.spawn(async move {
         while !write_stop.load(Ordering::Relaxed) {
             let Some(pkt) = out_rx.recv().await else { break };
             loop {
@@ -168,8 +169,6 @@ pub async fn run_unix_tun(
 
     run_packet_loop(in_rx, out_tx, runtime, stop.clone()).await;
     stop.store(true, Ordering::Relaxed);
-    reader.abort();
-    writer.abort();
     Ok(())
 }
 
@@ -224,7 +223,7 @@ mod tests {
         let upstream: Server = mock_addr.to_string().parse().unwrap();
         let runtime = Arc::new(ArcSwap::from_pointee(RuntimeState {
             dns: Arc::new(upstream),
-            profile: None,
+            bypass: None,
             block_quic: true,
         }));
         let stop = Arc::new(AtomicBool::new(false));
