@@ -159,7 +159,9 @@ pub fn spawn_scan(
         };
 
         let mut runner = ProxyRunner::default();
-        let candidates = blockcheck::stream_candidates();
+        let mut candidates = blockcheck::stream_candidates();
+        // The first one to open every probed site wins, but many other servers never answer after urgent data.
+        candidates.sort_by_key(|s| matches!(&s.kind, Kind::Stream(t) if t.oob));
         let cb_ref = &*callback;
         match blockcheck::scan(&domains, resolver, &candidates, &mut runner, |ev| match ev {
             Event::Baseline(d, st) => cb_ref.on_baseline(d, st.into(), st.is_dpi()),
