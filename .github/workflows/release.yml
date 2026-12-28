@@ -84,6 +84,8 @@ jobs:
           [ -n "$DEBUG_KEYSTORE_BASE64" ] || { echo "::error::ANDROID_DEBUG_KEYSTORE_BASE64 is not set"; exit 1; }
           mkdir -p ~/.android
           echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          # runners set XDG_CONFIG_HOME, and then Gradle looks there
+          echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
 
       - name: Assemble Debug APK (debug tag)
         if: contains(github.ref_name, 'debug')
