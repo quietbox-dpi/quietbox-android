@@ -33,9 +33,9 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(6);
 const FIRST_MSG_TIMEOUT: Duration = Duration::from_secs(1);
 const MAX_FIRST_MSG: usize = 16 * 1024;
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(3);
-/// Tried in this order on sites the chosen strategy does not open. DPI that reassembles TCP only misses
-/// the first two. Some servers accept just one of them, and some neither, which is what the plain split is for.
-const FALLBACKS: [&str; 3] = ["--tlsrec=sniext+1 --split-pos=1,midsld", "--split-pos=midsld --oob", "--split-pos=1,midsld"];
+/// Tried in this order on sites the chosen strategy does not open. Every server accepts the first one, and
+/// Turkcell misses a hello whose first segment has 3-8 bytes. Many servers accept only one of the other two.
+const FALLBACKS: [&str; 3] = ["--split-pos=5", "--split-pos=midsld --oob", "--tlsrec=sniext+1 --split-pos=1,midsld"];
 
 /// The chosen profile, the fallbacks for sites it fails on, and which one each of those sites needed.
 pub struct Bypass {
