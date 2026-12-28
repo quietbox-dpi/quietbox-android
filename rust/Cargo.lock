@@ -177,7 +177,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 [[package]]
 name = "blockcheck"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#d9efe2f544afdec4ed1e93d83a0320d2310f3d79"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#e014478bf3d350a41de50f1b9071b454b3889f8e"
 dependencies = [
  "core-engine",
  "dns-resolver",
@@ -315,7 +315,7 @@ dependencies = [
 [[package]]
 name = "core-engine"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#d9efe2f544afdec4ed1e93d83a0320d2310f3d79"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#e014478bf3d350a41de50f1b9071b454b3889f8e"
 dependencies = [
  "fastrand",
  "serde",
@@ -414,7 +414,7 @@ dependencies = [
 [[package]]
 name = "dns-resolver"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#d9efe2f544afdec4ed1e93d83a0320d2310f3d79"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#e014478bf3d350a41de50f1b9071b454b3889f8e"
 dependencies = [
  "core-engine",
  "hickory-proto",
@@ -1091,7 +1091,7 @@ dependencies = [
 [[package]]
 name = "quietbox-common"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-common#ad316abc253ac85d2954ad507d971fc513cf3165"
+source = "git+https://github.com/quietbox-dpi/quietbox-common#b601bc9e3964204652a043fec930e201edbd715c"
 dependencies = [
  "core-engine",
  "serde",

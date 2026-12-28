@@ -11,7 +11,7 @@ The UI is in Turkish only.
 - `rust/`: Rust native library (`libquietbox_android.so`) exposed to Kotlin via UniFFI.
   - Pure-Rust userspace TCP/IP TUN bridge (`smoltcp`) using `core-engine::stream` for DPI desync.
   - Direct virtual DNS interception (port 53) backed by `dns-resolver`.
-  - UDP NAT relay with optional QUIC (UDP/443) drop to force TCP+TLS fallback.
+  - UDP NAT relay that sends low-TTL junk before each new IPv4 destination, with optional QUIC (UDP/443) drop to force TCP+TLS fallback.
   - Auto-setup scanner backed by `blockcheck` (`stream_candidates`) and `quietbox-common`.
 - `app/`: Native Android app using Kotlin, Jetpack Compose (Material 3), `VpnService`,
   `TileService` (Quick Settings), split tunneling, Material You + custom accent palette, and

@@ -28,6 +28,7 @@ class DnsGroupingTest {
             dnsServer = "tls://9.9.9.9",
             dnsCustom = listOf(custom),
             healthSite = "",
+            udpTtl = 5u,
             accent = "#9BD48A",
             active = "",
             categories = emptyList(),

@@ -1,4 +1,4 @@
-use blockcheck::{Event, ProxyRunner, Route, Runner, Status};
+use blockcheck::{Event, ProxyRunner, Report, Route, Runner, Status};
 use core_engine::strategy::{Kind, Strategy};
 use dns_resolver::{BenchResult, Protocol, Server};
 use std::{
@@ -84,6 +84,8 @@ pub struct UiScanReport {
     pub winner_strategy: Option<String>,
     pub opened_domains: Vec<String>,
     pub recommended_dns: String,
+    pub udp_ttl: u8,
+    pub udp_blocked: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
@@ -131,11 +133,20 @@ fn protocol_rank(p: UiDnsProtocol) -> u8 {
     }
 }
 
+/// The state of each site without a bypass and with the winning strategy.
+fn by_site(sites: &[String], report: &Report) -> [Vec<(String, Status)>; 2] {
+    let rank = |s: Status| if s.is_dpi() { 2 } else { (s != Status::Ok) as u8 };
+    let opened = report.winner.as_ref().map_or(&[][..], |w| &w.1);
+    let after: Vec<_> = report.baseline.iter().map(|(h, s)| (h.clone(), if opened.contains(h) { Status::Ok } else { *s })).collect();
+    [&report.baseline, &after].map(|hosts| quietbox_common::by_site(sites, hosts, rank))
+}
+
 pub fn spawn_scan(
     handle: &Arc<RuntimeHandle>,
     active_scan: &Arc<Mutex<Option<AbortHandle>>>,
     domains: Vec<String>,
     dns_specs: Vec<String>,
+    udp_ttl: u8,
     callback: Box<dyn ScanCallback>,
 ) {
     cancel_scan(active_scan);
@@ -161,23 +172,30 @@ pub fn spawn_scan(
         let mut runner = ProxyRunner::default();
         let candidates = blockcheck::stream_candidates();
         let cb_ref = &*callback;
-        match blockcheck::scan(&domains, resolver, &candidates, &mut runner, |ev| match ev {
+        let hosts = quietbox_common::scan_hosts(&domains);
+        let udp = blockcheck::find_udp_ttl(udp_ttl, quietbox_common::udp_checks(&domains).collect());
+        let scan = blockcheck::scan(&hosts, resolver, &candidates, &mut runner, |ev| match ev {
+            // the app lists sites, not all their hosts
+            Event::Baseline(d, _) | Event::Probe(d, _) if !domains.contains(&d) => {}
             Event::Baseline(d, st) => cb_ref.on_baseline(d, st.into(), st.is_dpi()),
             Event::Trying { index, total, strategy } => {
                 cb_ref.on_trying(index as i32, total as i32, strategy);
             }
             Event::Probe(d, st) => cb_ref.on_probe(d, st.into(), st.is_dpi()),
-        })
-        .await
-        {
+        });
+        let (report, (udp_ttl, udp_blocked)) = tokio::join!(scan, udp);
+        match report {
             Ok(report) => {
-                let blocked_count = report.blocked() as i32;
-                let (winner_strategy, opened_domains) = match report.winner {
-                    Some((strat, opened)) => (Some(strat.to_string()), opened),
-                    None => (None, Vec::new()),
-                };
-                let baseline = report
-                    .baseline
+                let [before, after] = by_site(&domains, &report);
+                let blocked_count = before.iter().filter(|b| b.1.is_dpi()).count() as i32;
+                let opened_domains = before
+                    .iter()
+                    .zip(&after)
+                    .filter(|(b, a)| b.1.is_dpi() && a.1 == Status::Ok)
+                    .map(|(b, _)| b.0.clone())
+                    .collect();
+                let winner_strategy = report.winner.map(|w| w.0.to_string());
+                let baseline = after
                     .into_iter()
                     .map(|(domain, st)| UiSiteReport {
                         domain,
@@ -191,6 +209,8 @@ pub fn spawn_scan(
                     winner_strategy,
                     opened_domains,
                     recommended_dns: best_dns,
+                    udp_ttl,
+                    udp_blocked,
                 });
             }
             Err(e) => callback.on_error(e.to_string()),

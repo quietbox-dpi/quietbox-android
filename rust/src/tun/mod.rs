@@ -30,6 +30,7 @@ pub struct RuntimeState {
     pub dns: Arc<Server>,
     pub profile: Option<Arc<Profile>>,
     pub block_quic: bool,
+    pub udp_ttl: u8,
 }
 
 /// Core packet loop decoupled from the OS TUN file descriptor so it can be unit tested anywhere.
@@ -95,7 +96,7 @@ async fn dispatch_packet(
             if is_virtual_dns(flow.dst_ip, flow.dst_port) {
                 dns_interceptor.handle_udp(state.dns.clone(), flow, payload.to_vec(), tun_tx.clone());
             } else {
-                udp_relay.handle(flow, payload, state.block_quic, tun_tx).await;
+                udp_relay.handle(flow, payload, state.block_quic, state.udp_ttl, tun_tx).await;
             }
         }
     }
@@ -226,6 +227,7 @@ mod tests {
             dns: Arc::new(upstream),
             profile: None,
             block_quic: true,
+            udp_ttl: 5,
         }));
         let stop = Arc::new(AtomicBool::new(false));
         let (in_tx, in_rx) = mpsc::channel(16);

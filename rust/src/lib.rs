@@ -77,7 +77,7 @@ fn load_runtime_state(config_path: &str, block_quic: bool) -> Result<RuntimeStat
         .filter(|p| matches!(p.strategy.kind, Kind::Stream(_)))
         .cloned()
         .map(Arc::new);
-    Ok(RuntimeState { dns: Arc::new(dns), profile, block_quic })
+    Ok(RuntimeState { dns: Arc::new(dns), profile, block_quic, udp_ttl: cfg.udp_ttl })
 }
 
 #[uniffi::export]
@@ -184,10 +184,11 @@ pub fn recommend_dns(results: Vec<UiBenchResult>) -> Option<String> {
 pub fn start_blockcheck_scan(
     domains: Vec<String>,
     dns_specs: Vec<String>,
+    udp_ttl: u8,
     callback: Box<dyn ScanCallback>,
 ) {
     init_logging();
-    scan::spawn_scan(&RUNTIME, &SCAN, domains, dns_specs, callback);
+    scan::spawn_scan(&RUNTIME, &SCAN, domains, dns_specs, udp_ttl, callback);
 }
 
 #[uniffi::export]

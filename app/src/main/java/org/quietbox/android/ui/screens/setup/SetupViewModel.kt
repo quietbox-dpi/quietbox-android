@@ -179,6 +179,7 @@ class SetupViewModel(
                 if (existing >= 0) list[existing] = newProfile else list.add(newProfile)
                 cfg.copy(
                     dnsServer = report.recommendedDns,
+                    udpTtl = report.udpTtl,
                     healthSite = report.openedDomains.firstOrNull().orEmpty(),
                     active = TurkishMapper.SCAN_PROFILE,
                     profiles = list,
@@ -189,7 +190,7 @@ class SetupViewModel(
                     "\"${TurkishMapper.shownProfile(TurkishMapper.SCAN_PROFILE)}\" profili olarak kaydedildi.",
             )
         } else {
-            repository.updateConfig(reloadVpn = false) { it.copy(dnsServer = report.recommendedDns) }
+            repository.updateConfig(reloadVpn = false) { it.copy(dnsServer = report.recommendedDns, udpTtl = report.udpTtl) }
             if (blocked == 0) {
                 sb.append("Paket incelemesiyle engellenen site yok, bu yüzden yalnızca DNS değiştirildi.")
             } else {
@@ -198,6 +199,10 @@ class SetupViewModel(
         }
         if (unfixable > 0) {
             sb.append("\n$unfixable siteye DNS veya IP engeli yüzünden ulaşılamadı. Stratejiler bunu çözemez.")
+        }
+
+        if (report.udpBlocked.isNotEmpty()) {
+            sb.append("\n${report.udpBlocked.joinToString()} için UDP sunucularına ulaşılamadı. Siteler açılsa bile oyunlar ve sesli sohbet çalışmayabilir.")
         }
 
         preferences.setSetupCompleted(true)

@@ -49,6 +49,7 @@ class QuietboxRepository(
             dnsServer = "https://1.1.1.1/dns-query",
             dnsCustom = emptyList(),
             healthSite = "",
+            udpTtl = 5u,
             accent = "#9BD48A",
             active = "",
             categories = emptyList(),
@@ -272,7 +273,7 @@ class QuietboxRepository(
     }
 
     fun startScan(domains: List<String>, callback: ScanCallback) {
-        startBlockcheckScan(domains, allDnsSpecs(), callback)
+        startBlockcheckScan(domains, allDnsSpecs(), _config.value.udpTtl, callback)
     }
 
     fun cancelScan() {

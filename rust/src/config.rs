@@ -33,6 +33,7 @@ pub struct UiConfig {
     pub dns_server: String,
     pub dns_custom: Vec<String>,
     pub health_site: String,
+    pub udp_ttl: u8,
     pub accent: String,
     pub active: String,
     pub categories: Vec<UiCategory>,
@@ -46,6 +47,7 @@ impl From<Config> for UiConfig {
             dns_server: c.dns_server,
             dns_custom: c.dns_custom,
             health_site: c.health_site,
+            udp_ttl: c.udp_ttl,
             accent: c.accent,
             active: c.active,
             categories: c
@@ -91,6 +93,7 @@ impl TryFrom<UiConfig> for Config {
             dns_server: c.dns_server,
             dns_custom: c.dns_custom,
             health_site: c.health_site,
+            udp_ttl: c.udp_ttl,
             accent: c.accent,
             active: c.active,
             categories: c

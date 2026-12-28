@@ -1,7 +1,7 @@
 use crate::tun::packet::{FlowAddr, build_udp_packet};
-use core_engine::proto;
+use core_engine::{net, proto};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     net::{IpAddr, SocketAddr},
     sync::Arc,
     time::{Duration, Instant},
@@ -9,6 +9,8 @@ use std::{
 use tokio::{net::UdpSocket, sync::mpsc};
 
 const MAX_UDP_SESSIONS: usize = 128;
+/// Per session, so that an app with very many peers does not fill the memory; later ones get no decoys.
+const MAX_DECOYED: usize = 1024;
 const UDP_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -19,6 +21,8 @@ struct NatKey {
 
 struct NatEntry {
     socket: Arc<UdpSocket>,
+    /// Peers that decoys were sent to.
+    decoyed: HashSet<SocketAddr>,
     last_seen: Instant,
     abort: tokio::task::AbortHandle,
 }
@@ -38,6 +42,7 @@ impl UdpRelay {
         flow: FlowAddr,
         payload: &[u8],
         block_quic: bool,
+        decoy_ttl: u8,
         tun_tx: &mpsc::Sender<Vec<u8>>,
     ) {
         if should_drop_quic(flow.dst_port, payload, block_quic) {
@@ -50,10 +55,7 @@ impl UdpRelay {
         }
 
         let key = NatKey { client_ip: flow.src_ip, client_port: flow.src_port };
-        let socket = if let Some(entry) = self.sessions.get_mut(&key) {
-            entry.last_seen = now;
-            entry.socket.clone()
-        } else {
+        if !self.sessions.contains_key(&key) {
             if self.sessions.len() >= MAX_UDP_SESSIONS {
                 self.evict_oldest();
             }
@@ -80,14 +82,24 @@ impl UdpRelay {
             });
             self.sessions.insert(
                 key,
-                NatEntry { socket: sock.clone(), last_seen: now, abort: task.abort_handle() },
+                NatEntry { socket: sock, decoyed: HashSet::new(), last_seen: now, abort: task.abort_handle() },
             );
-            sock
-        };
-
-        let _ = socket
-            .send_to(payload, SocketAddr::new(flow.dst_ip, flow.dst_port))
-            .await;
+        }
+        let Some(entry) = self.sessions.get_mut(&key) else { return };
+        entry.last_seen = now;
+        let to = SocketAddr::new(flow.dst_ip, flow.dst_port);
+        if net::is_remote(to.ip())
+            && entry.decoyed.len() < MAX_DECOYED
+            && entry.decoyed.insert(to)
+            && net::send_decoys(&entry.socket, to, payload, decoy_ttl).await.is_err()
+        {
+            // the TTL may still be low, so the next packet needs a new socket
+            if let Some(entry) = self.sessions.remove(&key) {
+                entry.abort.abort();
+            }
+            return;
+        }
+        let _ = entry.socket.send_to(payload, to).await;
     }
 
     pub fn shutdown(&mut self) {
@@ -133,6 +145,25 @@ pub fn should_drop_quic(dst_port: u16, payload: &[u8], block_quic: bool) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn relays_both_ways() {
+        let server = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let to = server.local_addr().unwrap();
+        let flow = FlowAddr { src_ip: "10.10.10.1".parse().unwrap(), dst_ip: to.ip(), src_port: 40000, dst_port: to.port() };
+        let (tx, mut rx) = mpsc::channel(4);
+        let mut relay = UdpRelay::new();
+        let mut buf = [0; 100];
+        for data in [b"one", b"two"] {
+            relay.handle(flow, data, true, 5, &tx).await;
+            // no decoys to a near address
+            let (n, from) = server.recv_from(&mut buf).await.unwrap();
+            assert_eq!(&buf[..n], data);
+            server.send_to(data, from).await.unwrap();
+            assert!(rx.recv().await.unwrap().ends_with(data));
+        }
+        assert_eq!(relay.sessions.len(), 1);
+    }
 
     #[test]
     fn drops_only_quic_initial_on_443() {
