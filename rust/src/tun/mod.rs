@@ -121,7 +121,9 @@ pub async fn run_unix_tun(
 
     let read_fd = async_fd.clone();
     let read_stop = stop.clone();
-    let reader = tokio::spawn(async move {
+    // Aborted on drop, which closes the TUN: stopping must not wait for one more packet.
+    let mut io_tasks = tokio::task::JoinSet::new();
+    io_tasks.spawn(async move {
         let mut buf = vec![0u8; TUN_MTU + 64];
         while !read_stop.load(Ordering::Relaxed) {
             let Ok(mut guard) = read_fd.readable().await else { break };
@@ -146,7 +148,7 @@ pub async fn run_unix_tun(
 
     let write_fd = async_fd;
     let write_stop = stop.clone();
-    let writer = tokio::spawn(async move {
+    io_tasks.spawn(async move {
         while !write_stop.load(Ordering::Relaxed) {
             let Some(pkt) = out_rx.recv().await else { break };
             loop {
@@ -168,8 +170,6 @@ pub async fn run_unix_tun(
 
     run_packet_loop(in_rx, out_tx, runtime, stop.clone()).await;
     stop.store(true, Ordering::Relaxed);
-    reader.abort();
-    writer.abort();
     Ok(())
 }
 
