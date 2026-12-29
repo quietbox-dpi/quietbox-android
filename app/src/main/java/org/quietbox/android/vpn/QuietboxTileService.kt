@@ -75,13 +75,13 @@ class QuietboxTileService : TileService() {
         val tile = qsTile ?: return
         tile.state = when (link) {
             LinkState.DISCONNECTED -> Tile.STATE_INACTIVE
-            LinkState.CONNECTING, LinkState.CONNECTED, LinkState.BYPASSING -> Tile.STATE_ACTIVE
+            LinkState.CONNECTING, LinkState.CONNECTED -> Tile.STATE_ACTIVE
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when (link) {
                 LinkState.DISCONNECTED -> getString(R.string.tile_off)
                 LinkState.CONNECTING -> getString(R.string.tile_connecting)
-                LinkState.CONNECTED, LinkState.BYPASSING -> getString(R.string.tile_on)
+                LinkState.CONNECTED -> getString(R.string.tile_on)
             }
         }
         tile.updateTile()

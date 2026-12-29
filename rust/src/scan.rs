@@ -1,11 +1,8 @@
 use crate::RUNTIME;
-use blockcheck::{Event, ProxyRunner, Route, Runner, Status};
-use core_engine::{sites, strategy::{Kind, Strategy}};
+use blockcheck::{Event, ProxyRunner, Status};
+use core_engine::sites;
 use dns_resolver::{BenchResult, Protocol, Server};
-use std::{
-    sync::{Arc, Mutex},
-    time::Instant,
-};
+use std::sync::{Arc, Mutex};
 use tokio::task::AbortHandle;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
@@ -88,12 +85,6 @@ pub struct UiScanReport {
     pub recommended_dns: String,
     pub udp_ttl: u8,
     pub udp_blocked: Vec<String>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
-pub struct UiHealthResult {
-    pub dns_latency_ms: Option<i64>,
-    pub bypass_open: bool,
 }
 
 #[uniffi::export(callback_interface)]
@@ -213,40 +204,4 @@ pub fn cancel_blockcheck_scan() {
     {
         h.abort();
     }
-}
-
-#[uniffi::export(async_runtime = "tokio")]
-pub async fn check_health(
-    dns_spec: String,
-    site: Option<String>,
-    strategy_flags: Option<String>,
-) -> UiHealthResult {
-    let Ok(server) = dns_spec.parse::<Server>() else {
-        return UiHealthResult { dns_latency_ms: None, bypass_open: false };
-    };
-    let _ = server.lookup("example.com").await;
-    let t = Instant::now();
-    let dns_latency_ms = server
-        .lookup("example.com")
-        .await
-        .ok()
-        .map(|_| t.elapsed().as_millis().max(1) as i64);
-
-    let mut bypass_open = false;
-    if let Some(site) = site.filter(|s| !s.is_empty())
-        && let Ok(ips) = server.lookup(&site).await
-    {
-        let mut runner = ProxyRunner::default();
-        let route = match strategy_flags
-            .as_deref()
-            .and_then(|f| f.parse::<Strategy>().ok())
-            .filter(|s| matches!(s.kind, Kind::Stream(_)))
-        {
-            Some(s) => runner.start(&s).await.unwrap_or(Route::Direct),
-            None => Route::Direct,
-        };
-        bypass_open = blockcheck::probe(&site, &ips, route).await == Status::Ok;
-    }
-
-    UiHealthResult { dns_latency_ms, bypass_open }
 }

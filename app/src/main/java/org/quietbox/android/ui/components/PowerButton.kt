@@ -43,12 +43,11 @@ fun PowerButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isOn = linkState == LinkState.CONNECTED || linkState == LinkState.BYPASSING
+    val isOn = linkState == LinkState.CONNECTED
     val isBusy = linkState == LinkState.CONNECTING
 
     val targetSweep = when (linkState) {
-        LinkState.BYPASSING -> 360f
-        LinkState.CONNECTED -> 270f
+        LinkState.CONNECTED -> 360f
         else -> 0f
     }
     val sweepAngle by animateFloatAsState(

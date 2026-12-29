@@ -31,7 +31,6 @@ pub struct UiConfig {
     pub enabled: bool,
     pub dns_server: String,
     pub dns_custom: Vec<String>,
-    pub health_site: String,
     pub udp_ttl: u8,
     pub accent: String,
     pub active: String,
@@ -45,7 +44,6 @@ impl From<Config> for UiConfig {
             enabled: c.enabled,
             dns_server: c.dns_server,
             dns_custom: c.dns_custom,
-            health_site: c.health_site,
             udp_ttl: c.udp_ttl,
             accent: c.accent,
             active: c.active,
@@ -91,10 +89,10 @@ impl TryFrom<UiConfig> for Config {
             enabled: c.enabled,
             dns_server: c.dns_server,
             dns_custom: c.dns_custom,
-            health_site: c.health_site,
             udp_ttl: c.udp_ttl,
             accent: c.accent,
             theme: Config::default().theme, // the app keeps its own
+            health_site: String::new(), // only the desktop app tests a site
             active: c.active,
             categories: c
                 .categories

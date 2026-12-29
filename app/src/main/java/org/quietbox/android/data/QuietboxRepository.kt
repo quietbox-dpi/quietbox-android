@@ -48,7 +48,6 @@ class QuietboxRepository(
             enabled = false,
             dnsServer = "https://1.1.1.1/dns-query",
             dnsCustom = emptyList(),
-            healthSite = "",
             udpTtl = 5u,
             accent = "#9BD48A",
             active = "",

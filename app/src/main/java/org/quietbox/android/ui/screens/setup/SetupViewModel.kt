@@ -180,7 +180,6 @@ class SetupViewModel(
                 cfg.copy(
                     dnsServer = report.recommendedDns,
                     udpTtl = report.udpTtl,
-                    healthSite = report.openedDomains.firstOrNull().orEmpty(),
                     active = TurkishMapper.SCAN_PROFILE,
                     profiles = list,
                 )

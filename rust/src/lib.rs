@@ -3,7 +3,7 @@ mod scan;
 mod tun;
 
 pub use config::{UiCategory, UiConfig, UiProbe, UiProfile};
-pub use scan::{ScanCallback, UiBenchResult, UiDnsProtocol, UiHealthResult, UiScanReport, UiSiteReport, UiSiteStatus};
+pub use scan::{ScanCallback, UiBenchResult, UiDnsProtocol, UiScanReport, UiSiteReport, UiSiteStatus};
 
 use arc_swap::ArcSwap;
 use core_engine::{config::Config, strategy::Kind};

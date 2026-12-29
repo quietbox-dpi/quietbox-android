@@ -308,18 +308,24 @@ async fn relay_tcp_remote(
     remote_tx: mpsc::Sender<Vec<u8>>,
     wake: Arc<Notify>,
 ) -> io::Result<()> {
-    let remote = timeout(CONNECT_TIMEOUT, TcpStream::connect(remote_addr)).await??;
+    let mut remote = timeout(CONNECT_TIMEOUT, TcpStream::connect(remote_addr)).await??;
     remote.set_nodelay(true)?;
+    // some servers, e.g. for mail, speak first
+    let first = tokio::select! {
+        biased;
+        chunk = client_rx.recv() => chunk,
+        _ = remote.readable() => None,
+    };
+    if let Some(first) = first {
+        let first = complete_first_message(first, &mut client_rx).await;
+        match &profile {
+            Some(p) => remote = stream::send_until_answered(remote, first, p).await?,
+            None => remote.write_all(&first).await?,
+        }
+    }
     let (mut rr, mut rw) = remote.into_split();
 
     let up = async {
-        if let Some(first) = read_first_message(&mut client_rx).await {
-            if let Some(p) = &profile {
-                stream::send_first(rw.as_ref(), first, p).await?;
-            } else {
-                rw.write_all(&first).await?;
-            }
-        }
         while let Some(chunk) = client_rx.recv().await {
             rw.write_all(&chunk).await?;
         }
@@ -349,15 +355,14 @@ async fn relay_tcp_remote(
 }
 
 /// Buffers a fragmented TLS ClientHello so `core_engine::stream` can locate SNI offsets accurately.
-async fn read_first_message(rx: &mut mpsc::Receiver<Vec<u8>>) -> Option<Vec<u8>> {
-    let mut buf = rx.recv().await?;
+async fn complete_first_message(mut buf: Vec<u8>, rx: &mut mpsc::Receiver<Vec<u8>>) -> Vec<u8> {
     while proto::is_client_hello(&buf) && buf.len() < proto::tls_record_len(&buf) && buf.len() < MAX_FIRST_MSG {
         match timeout(FIRST_MSG_TIMEOUT, rx.recv()).await {
             Ok(Some(more)) => buf.extend_from_slice(&more),
             _ => break,
         }
     }
-    Some(buf)
+    buf
 }
 
 async fn serve_tcp_dns(

@@ -63,7 +63,6 @@ fun DashboardScreen(
 ) {
     val config by repository.config.collectAsStateWithLifecycle()
     val linkState by VpnStateHolder.linkState.collectAsStateWithLifecycle()
-    val dnsLatencyMs by VpnStateHolder.dnsLatencyMs.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     var showProfilePicker by remember { mutableStateOf(false) }
@@ -76,11 +75,7 @@ fun DashboardScreen(
             TurkishMapper.modeLabel(it.name, repository.streamModeDescription(it.strategy))
         }.orEmpty()
     }
-    val dnsDisplay = remember(config.dnsServer, dnsLatencyMs) {
-        val base = formatDnsLabel(config.dnsServer)
-        if (dnsLatencyMs != null) "$base · ${dnsLatencyMs} ms" else base
-    }
-    val isOn = linkState == LinkState.CONNECTED || linkState == LinkState.BYPASSING
+    val isOn = linkState == LinkState.CONNECTED
     val isBusy = linkState == LinkState.CONNECTING
 
     Column(
@@ -101,7 +96,6 @@ fun DashboardScreen(
 
         Text(
             text = when (linkState) {
-                LinkState.BYPASSING -> stringResource(R.string.status_bypassing)
                 LinkState.CONNECTED -> stringResource(R.string.status_connected)
                 LinkState.CONNECTING -> stringResource(R.string.status_connecting)
                 LinkState.DISCONNECTED -> stringResource(R.string.status_disconnected)
@@ -113,7 +107,6 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = when (linkState) {
-                LinkState.BYPASSING -> stringResource(R.string.status_bypassing_detail)
                 LinkState.CONNECTED -> stringResource(R.string.status_connected_detail)
                 LinkState.CONNECTING -> stringResource(R.string.status_connecting_detail)
                 LinkState.DISCONNECTED -> stringResource(R.string.status_disconnected_detail)
@@ -175,7 +168,7 @@ fun DashboardScreen(
                 }
                 InfoRow(
                     label = stringResource(R.string.label_dns_server),
-                    value = dnsDisplay,
+                    value = formatDnsLabel(config.dnsServer),
                 )
                 if (activeProfile != null) {
                     InfoRow(

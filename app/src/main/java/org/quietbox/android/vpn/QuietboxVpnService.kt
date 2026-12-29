@@ -18,7 +18,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.quietbox.android.MainActivity
@@ -27,7 +26,6 @@ import org.quietbox.android.R
 import org.quietbox.android.data.SplitTunnelMode
 import org.quietbox.android.data.TurkishMapper
 import uniffi.quietbox_android.QuietboxException
-import uniffi.quietbox_android.checkHealth
 import uniffi.quietbox_android.isTunnelRunning
 import uniffi.quietbox_android.loadConfig
 import uniffi.quietbox_android.reloadTunnel
@@ -36,7 +34,6 @@ import uniffi.quietbox_android.stopTunnel
 
 class QuietboxVpnService : VpnService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var healthJob: Job? = null
     private var startJob: Job? = null
     private val tunnelLock = Any()
 
@@ -127,7 +124,6 @@ class QuietboxVpnService : VpnService() {
 
             VpnStateHolder.setLinkState(LinkState.CONNECTED)
             updateNotification(buildStatusSubtitle())
-            startHealthMonitor()
         }
     }
 
@@ -138,7 +134,6 @@ class QuietboxVpnService : VpnService() {
         try {
             reloadTunnel(app.configFile.absolutePath, prefs.blockQuic)
             updateNotification(buildStatusSubtitle())
-            startHealthMonitor()
         } catch (e: QuietboxException) {
             VpnStateHolder.setError(TurkishMapper.error(e.userReason()))
         }
@@ -179,44 +174,11 @@ class QuietboxVpnService : VpnService() {
         }
     }
 
-    private fun startHealthMonitor() {
-        healthJob?.cancel()
-        healthJob = serviceScope.launch {
-            delay(1_500L)
-            while (isActive && isTunnelRunning()) {
-                val app = application as QuietboxApp
-                val cfg = runCatching { loadConfig(app.configFile.absolutePath) }.getOrNull()
-                if (cfg != null) {
-                    val activeProfile = cfg.profiles.firstOrNull { it.name == cfg.active }
-                    val testSite = cfg.healthSite.ifBlank {
-                        cfg.categories
-                            .asSequence()
-                            .filter { it.enabled }
-                            .flatMap { it.probes.asSequence() }
-                            .filter { it.enabled }
-                            .map { it.domain }
-                            .firstOrNull()
-                            ?: activeProfile?.domains?.firstOrNull()
-                    }
-                    val health = checkHealth(
-                        dnsSpec = cfg.dnsServer,
-                        site = testSite,
-                        strategyFlags = activeProfile?.strategy,
-                    )
-                    VpnStateHolder.setHealth(health.dnsLatencyMs, health.bypassOpen)
-                    updateNotification(buildStatusSubtitle())
-                }
-                delay(30_000L)
-            }
-        }
-    }
-
     private fun buildStatusSubtitle(): String {
         val app = application as QuietboxApp
         val cfg = runCatching { loadConfig(app.configFile.absolutePath) }.getOrNull()
         val profile = cfg?.active?.takeIf { it.isNotBlank() }?.let { TurkishMapper.shownProfile(it) }
         val stateLabel = when (VpnStateHolder.linkState.value) {
-            LinkState.BYPASSING -> getString(R.string.status_bypassing)
             LinkState.CONNECTED -> getString(R.string.status_connected)
             LinkState.CONNECTING -> getString(R.string.status_connecting)
             LinkState.DISCONNECTED -> getString(R.string.status_disconnected)
@@ -226,8 +188,6 @@ class QuietboxVpnService : VpnService() {
 
     private fun teardown(stopService: Boolean = true) {
         synchronized(tunnelLock) {
-            healthJob?.cancel()
-            healthJob = null
             startJob?.cancel()
             runCatching { stopTunnel() }
             VpnStateHolder.setLinkState(LinkState.DISCONNECTED)
