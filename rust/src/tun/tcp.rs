@@ -206,7 +206,6 @@ impl TcpStack {
         );
     }
 
-    /// Drives `smoltcp`, exchanges buffers with async tasks, and drains outbound IP packets.
     pub fn poll(&mut self, out: &mut Vec<Vec<u8>>) -> Option<Duration> {
         let now = self.now();
         let _ = self.iface.poll(now, &mut self.device, &mut self.sockets);
@@ -215,7 +214,6 @@ impl TcpStack {
         for (&key, sess) in &mut self.sessions {
             let sock = self.sockets.get_mut::<tcp::Socket>(sess.handle);
 
-            // Client -> Remote (respect channel capacity for TCP window backpressure).
             if let Some(tx) = &sess.to_remote {
                 while sock.can_recv() {
                     let Ok(permit) = tx.try_reserve() else { break };
@@ -230,7 +228,6 @@ impl TcpStack {
                 }
             }
 
-            // Remote -> Client.
             while sock.can_send() {
                 if sess.pending_offset < sess.pending_down.len() {
                     let remaining = &sess.pending_down[sess.pending_offset..];

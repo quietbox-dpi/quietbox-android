@@ -12,7 +12,7 @@ The UI is in Turkish only.
   - Pure-Rust userspace TCP/IP TUN bridge (`smoltcp`) using `core-engine::stream` for DPI desync.
   - Direct virtual DNS interception (port 53) backed by `dns-resolver`.
   - UDP NAT relay that sends low-TTL junk before each new IPv4 destination, with optional QUIC (UDP/443) drop to force TCP+TLS fallback.
-  - Auto-setup scanner backed by `blockcheck` (`stream_candidates`) and `quietbox-common`.
+  - Auto-setup scanner backed by `blockcheck` (`stream_candidates`).
 - `app/`: Native Android app using Kotlin, Jetpack Compose (Material 3), `VpnService`,
   `TileService` (Quick Settings), split tunneling, Material You + custom accent palette, and
   Always-on VPN / boot auto-start.
@@ -47,9 +47,9 @@ gradle assembleDebug
 
 ## Updating shared crates
 
-After pushing changes to `quietbox-core` or `quietbox-common`:
+CI and releases always use the newest `quietbox-core` and `quietbox-common`. To get them locally:
 
 ```bash
 cd rust
-cargo update core-engine blockcheck dns-resolver quietbox-common
+cargo update core-engine quietbox-common
 ```

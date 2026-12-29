@@ -37,7 +37,6 @@ impl DnsInterceptor {
     }
 }
 
-/// Resolves a raw wire-format DNS query against `upstream`, returning SERVFAIL on upstream error.
 pub async fn resolve_query(upstream: &Server, query: &[u8], udp: bool) -> Option<Vec<u8>> {
     let q = Message::from_vec(query).ok()?;
     match upstream.exchange(query).await {

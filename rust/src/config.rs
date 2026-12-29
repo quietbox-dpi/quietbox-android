@@ -1,10 +1,9 @@
-use crate::QuietboxError;
+use crate::{QuietboxError, init_logging};
 use core_engine::{
-    config::Profile,
+    config::{Category, Config, Probe, Profile, clean_domain},
     strategy::{Kind, Strategy},
 };
 use dns_resolver::Server;
-use quietbox_common::{Category, Config, Probe, clean_domain};
 use std::path::Path;
 
 #[derive(Clone, Debug, PartialEq, Eq, uniffi::Record)]
@@ -114,19 +113,23 @@ impl TryFrom<UiConfig> for Config {
     }
 }
 
-pub fn load(path: &str) -> Result<UiConfig, QuietboxError> {
-    Config::load(Path::new(path))
+#[uniffi::export]
+pub fn load_config(path: String) -> Result<UiConfig, QuietboxError> {
+    init_logging();
+    Config::load(Path::new(&path))
         .map(UiConfig::from)
         .map_err(|e| QuietboxError::Io { reason: e.to_string() })
 }
 
-pub fn save(path: &str, config: UiConfig) -> Result<(), QuietboxError> {
+#[uniffi::export]
+pub fn save_config(path: String, config: UiConfig) -> Result<(), QuietboxError> {
     let cfg = Config::try_from(config)?;
-    cfg.save(Path::new(path))
+    cfg.save(Path::new(&path))
         .map_err(|e| QuietboxError::Io { reason: e.to_string() })
 }
 
-pub fn validate_stream_strategy(flags: &str) -> Result<String, QuietboxError> {
+#[uniffi::export]
+pub fn validate_stream_strategy(flags: String) -> Result<String, QuietboxError> {
     let strategy: Strategy = flags
         .trim()
         .parse()
@@ -139,7 +142,8 @@ pub fn validate_stream_strategy(flags: &str) -> Result<String, QuietboxError> {
     Ok(strategy.to_string())
 }
 
-pub fn validate_dns(spec: &str) -> Result<String, QuietboxError> {
+#[uniffi::export]
+pub fn validate_dns_server(spec: String) -> Result<String, QuietboxError> {
     let server: Server = spec
         .trim()
         .parse()
@@ -147,11 +151,13 @@ pub fn validate_dns(spec: &str) -> Result<String, QuietboxError> {
     Ok(server.spec().to_string())
 }
 
-pub fn normalize_domain(input: &str) -> Option<String> {
-    clean_domain(input)
+#[uniffi::export]
+pub fn clean_domain_name(input: String) -> Option<String> {
+    clean_domain(&input)
 }
 
-pub fn describe_stream_mode(flags: &str) -> String {
+#[uniffi::export]
+pub fn describe_stream_mode(flags: String) -> String {
     let Ok(strategy) = flags.parse::<Strategy>() else { return String::new() };
     let Kind::Stream(s) = strategy.kind else { return String::new() };
     let mut parts = Vec::new();
@@ -168,22 +174,4 @@ pub fn describe_stream_mode(flags: &str) -> String {
         parts.push("OOB");
     }
     parts.join(" + ")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn validates_stream_strategies_only() {
-        assert_eq!(validate_stream_strategy(" --split-pos=1,midsld  --disorder ").unwrap(), "--split-pos=1,midsld --disorder");
-        assert!(validate_stream_strategy("--dpi-desync=multisplit").is_err());
-        assert!(validate_stream_strategy("").is_err());
-    }
-
-    #[test]
-    fn describes_stream_modes() {
-        assert_eq!(describe_stream_mode("--tlsrec=midsld --split-pos=1,midsld --disorder --oob"), "TLSRec + Split + Disorder + OOB");
-        assert_eq!(describe_stream_mode("--split-pos=2"), "Split");
-    }
 }

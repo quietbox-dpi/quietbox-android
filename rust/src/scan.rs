@@ -1,5 +1,6 @@
-use blockcheck::{Event, ProxyRunner, Report, Route, Runner, Status};
-use core_engine::strategy::{Kind, Strategy};
+use crate::RUNTIME;
+use blockcheck::{Event, ProxyRunner, Route, Runner, Status};
+use core_engine::{sites, strategy::{Kind, Strategy}};
 use dns_resolver::{BenchResult, Protocol, Server};
 use std::{
     sync::{Arc, Mutex},
@@ -7,7 +8,7 @@ use std::{
 };
 use tokio::task::AbortHandle;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Enum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
 pub enum UiDnsProtocol {
     DoH,
     DoT,
@@ -104,7 +105,8 @@ pub trait ScanCallback: Send + Sync {
     fn on_error(&self, message: String);
 }
 
-pub async fn run_dns_benchmark(specs: Vec<String>, domains: Vec<String>) -> Vec<UiBenchResult> {
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn benchmark_dns(specs: Vec<String>, domains: Vec<String>) -> Vec<UiBenchResult> {
     let servers: Vec<Arc<Server>> = specs
         .into_iter()
         .filter_map(|s| s.parse::<Server>().ok().map(Arc::new))
@@ -117,40 +119,26 @@ pub async fn run_dns_benchmark(specs: Vec<String>, domains: Vec<String>) -> Vec<
         .collect()
 }
 
-pub fn recommend_dns_spec(results: &[UiBenchResult]) -> Option<String> {
+#[uniffi::export]
+pub fn recommend_dns(results: Vec<UiBenchResult>) -> Option<String> {
     results
         .iter()
         .filter(|r| r.latency_ms.is_some() && !r.poisoned)
-        .min_by_key(|r| (protocol_rank(r.protocol), r.latency_ms.unwrap_or(i64::MAX)))
+        .min_by_key(|r| (r.protocol, r.latency_ms))
         .map(|r| r.spec.clone())
 }
 
-fn protocol_rank(p: UiDnsProtocol) -> u8 {
-    match p {
-        UiDnsProtocol::DoH => 0,
-        UiDnsProtocol::DoT => 1,
-        UiDnsProtocol::Plain => 2,
-    }
-}
+static SCAN: Mutex<Option<AbortHandle>> = Mutex::new(None);
 
-/// The state of each site without a bypass and with the winning strategy.
-fn by_site(sites: &[String], report: &Report) -> [Vec<(String, Status)>; 2] {
-    let rank = |s: Status| if s.is_dpi() { 2 } else { (s != Status::Ok) as u8 };
-    let opened = report.winner.as_ref().map_or(&[][..], |w| &w.1);
-    let after: Vec<_> = report.baseline.iter().map(|(h, s)| (h.clone(), if opened.contains(h) { Status::Ok } else { *s })).collect();
-    [&report.baseline, &after].map(|hosts| quietbox_common::by_site(sites, hosts, rank))
-}
-
-pub fn spawn_scan(
-    handle: &Arc<RuntimeHandle>,
-    active_scan: &Arc<Mutex<Option<AbortHandle>>>,
+#[uniffi::export]
+pub fn start_blockcheck_scan(
     domains: Vec<String>,
     dns_specs: Vec<String>,
     udp_ttl: u8,
     callback: Box<dyn ScanCallback>,
 ) {
-    cancel_scan(active_scan);
-    let task = handle.rt.spawn(async move {
+    cancel_blockcheck_scan();
+    let task = RUNTIME.spawn(async move {
         let servers: Vec<Arc<Server>> = dns_specs
             .into_iter()
             .filter_map(|s| s.parse::<Server>().ok().map(Arc::new))
@@ -172,8 +160,8 @@ pub fn spawn_scan(
         let mut runner = ProxyRunner::default();
         let candidates = blockcheck::stream_candidates();
         let cb_ref = &*callback;
-        let hosts = quietbox_common::scan_hosts(&domains);
-        let udp = blockcheck::find_udp_ttl(udp_ttl, quietbox_common::udp_checks(&domains).collect());
+        let hosts = sites::scan_hosts(&domains);
+        let udp = blockcheck::find_udp_ttl(udp_ttl, sites::udp_checks(&domains));
         let scan = blockcheck::scan(&hosts, resolver, &candidates, &mut runner, |ev| match ev {
             // the app lists sites, not all their hosts
             Event::Baseline(d, _) | Event::Probe(d, _) if !domains.contains(&d) => {}
@@ -186,16 +174,10 @@ pub fn spawn_scan(
         let (report, (udp_ttl, udp_blocked)) = tokio::join!(scan, udp);
         match report {
             Ok(report) => {
-                let [before, after] = by_site(&domains, &report);
-                let blocked_count = before.iter().filter(|b| b.1.is_dpi()).count() as i32;
-                let opened_domains = before
-                    .iter()
-                    .zip(&after)
-                    .filter(|(b, a)| b.1.is_dpi() && a.1 == Status::Ok)
-                    .map(|(b, _)| b.0.clone())
-                    .collect();
+                let summary = report.summary(&domains);
                 let winner_strategy = report.winner.map(|w| w.0.to_string());
-                let baseline = after
+                let baseline = summary
+                    .sites
                     .into_iter()
                     .map(|(domain, st)| UiSiteReport {
                         domain,
@@ -205,9 +187,9 @@ pub fn spawn_scan(
                     .collect();
                 callback.on_complete(UiScanReport {
                     baseline,
-                    blocked_count,
+                    blocked_count: summary.blocked as i32,
                     winner_strategy,
-                    opened_domains,
+                    opened_domains: summary.opened,
                     recommended_dns: best_dns,
                     udp_ttl,
                     udp_blocked,
@@ -217,21 +199,22 @@ pub fn spawn_scan(
         }
     });
 
-    if let Ok(mut slot) = active_scan.lock() {
+    if let Ok(mut slot) = SCAN.lock() {
         *slot = Some(task.abort_handle());
     }
 }
 
-pub fn cancel_scan(active_scan: &Arc<Mutex<Option<AbortHandle>>>) {
-    if let Ok(mut slot) = active_scan.lock()
+#[uniffi::export]
+pub fn cancel_blockcheck_scan() {
+    if let Ok(mut slot) = SCAN.lock()
         && let Some(h) = slot.take()
     {
         h.abort();
     }
 }
 
-/// Measures DNS latency and tests whether `site` opens through the active stream strategy.
-pub async fn run_health_check(
+#[uniffi::export(async_runtime = "tokio")]
+pub async fn check_health(
     dns_spec: String,
     site: Option<String>,
     strategy_flags: Option<String>,
@@ -264,8 +247,4 @@ pub async fn run_health_check(
     }
 
     UiHealthResult { dns_latency_ms, bypass_open }
-}
-
-pub struct RuntimeHandle {
-    pub rt: tokio::runtime::Runtime,
 }

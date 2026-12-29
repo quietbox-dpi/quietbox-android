@@ -29,7 +29,6 @@ pub enum Transport<'a> {
     },
 }
 
-/// Parses the IPv4/IPv6 header and L4 transport header from a raw TUN IP packet.
 pub fn parse_ip_packet(raw: &[u8]) -> Option<Transport<'_>> {
     let version = raw.first()? >> 4;
     let (src_ip, dst_ip, proto, l4) = match version {
@@ -46,7 +45,6 @@ pub fn parse_ip_packet(raw: &[u8]) -> Option<Transport<'_>> {
             if end < ihl {
                 return None;
             }
-            // Ignore non-first IPv4 fragments at L4 inspection.
             let frag_off = u16::from_be_bytes([raw[6], raw[7]]) & 0x1fff;
             if frag_off != 0 {
                 return None;
@@ -106,7 +104,6 @@ pub fn is_virtual_dns(ip: IpAddr, port: u16) -> bool {
     port == 53 || ip == IpAddr::V4(VIRTUAL_DNS_V4) || ip == IpAddr::V6(VIRTUAL_DNS_V6)
 }
 
-/// Builds a complete IPv4 or IPv6 UDP packet with valid header and transport checksums.
 pub fn build_udp_packet(
     src_ip: IpAddr,
     dst_ip: IpAddr,

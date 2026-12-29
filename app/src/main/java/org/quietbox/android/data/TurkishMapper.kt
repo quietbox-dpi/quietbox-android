@@ -1,9 +1,6 @@
 package org.quietbox.android.data
 
-/**
- * Translates English identifiers and error messages returned by `quietbox-core` and
- * `quietbox-common` into Turkish, preserving compatibility with the shared TOML config format.
- */
+/** Turkish for the English names and errors of quietbox-core. */
 object TurkishMapper {
     const val SCAN_PROFILE = "Automatic"
     private const val SCAN_PROFILE_SHOWN = "Otomatik"

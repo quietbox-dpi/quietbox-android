@@ -70,7 +70,6 @@
     <string name="dns_address_placeholder">https://…, tls://… veya IP</string>
     <string name="dns_best">En iyi</string>
     <string name="dns_poisoned">Müdahale</string>
-    <string name="dns_no_reply">Yanıt yok</string>
     <string name="dns_private_dns_warning_title">Sistem Özel DNS açık</string>
     <string name="dns_private_dns_warning_body">Android\'in Özel DNS ayarı açıkken sistem bazı sorguları quietbox DNS yerine kendi sunucusuna gönderebilir. En iyi uyumluluk için Özel DNS\'i kapalı veya otomatik yapabilirsiniz.</string>
     <string name="dns_open_network_settings">Ağ ayarları</string>

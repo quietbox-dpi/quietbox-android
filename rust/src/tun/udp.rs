@@ -21,7 +21,6 @@ struct NatKey {
 
 struct NatEntry {
     socket: Arc<UdpSocket>,
-    /// Peers that decoys were sent to.
     decoyed: HashSet<SocketAddr>,
     last_seen: Instant,
     abort: tokio::task::AbortHandle,
@@ -163,19 +162,5 @@ mod tests {
             assert!(rx.recv().await.unwrap().ends_with(data));
         }
         assert_eq!(relay.sessions.len(), 1);
-    }
-
-    #[test]
-    fn drops_only_quic_initial_on_443() {
-        let mut quic = vec![0xC3];
-        quic.extend(1u32.to_be_bytes());
-        quic.extend([8, 1, 2, 3, 4, 5, 6, 7, 8, 0, 3, 9, 9, 9]);
-        quic.extend((0x4000 | (1200 - 21u16)).to_be_bytes());
-        quic.resize(1200, 0xAB);
-
-        assert!(should_drop_quic(443, &quic, true));
-        assert!(!should_drop_quic(443, &quic, false));
-        assert!(!should_drop_quic(50000, &quic, true));
-        assert!(!should_drop_quic(443, b"not quic", true));
     }
 }

@@ -20,7 +20,6 @@ bindgen-cli = ["uniffi/cli"]
 core-engine = { git = "https://github.com/quietbox-dpi/quietbox-core" }
 dns-resolver = { git = "https://github.com/quietbox-dpi/quietbox-core" }
 blockcheck = { git = "https://github.com/quietbox-dpi/quietbox-core" }
-quietbox-common = { git = "https://github.com/quietbox-dpi/quietbox-common" }
 
 uniffi = { version = "0.29", features = ["tokio"] }
 tokio = { version = "1.55", features = ["rt-multi-thread", "net", "io-util", "time", "macros", "sync"] }

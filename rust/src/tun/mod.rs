@@ -33,7 +33,6 @@ pub struct RuntimeState {
     pub udp_ttl: u8,
 }
 
-/// Core packet loop decoupled from the OS TUN file descriptor so it can be unit tested anywhere.
 pub async fn run_packet_loop(
     mut tun_rx: mpsc::Receiver<Vec<u8>>,
     tun_tx: mpsc::Sender<Vec<u8>>,

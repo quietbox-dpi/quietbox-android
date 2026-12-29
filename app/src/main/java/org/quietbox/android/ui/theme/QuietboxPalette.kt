@@ -10,11 +10,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/**
- * Generates Material 3 dark and light tonal color schemes from an accent seed color by shifting
- * hue and saturation in HSL while preserving WCAG relative luminance for readability.
- * Mirrors the desktop palette algorithm so desktop and Android share the exact same color tokens.
- */
+/** Same algorithm as the desktop app: shifts hue and saturation, keeps luminance so text stays readable. */
 object QuietboxPalette {
     const val DEFAULT_ACCENT_RGB: Int = 0x9BD48A
     private const val BASE_RGB: Int = 0x80D4C8
@@ -153,15 +149,9 @@ object QuietboxPalette {
         (rgb and 0xFF) / 255f,
     )
 
-    internal fun relativeLuminance(rgb: FloatArray): Float {
+    private fun relativeLuminance(rgb: FloatArray): Float {
         fun lin(v: Float): Float = if (v <= 0.04045f) v / 12.92f else ((v + 0.055f) / 1.055f).pow(2.4f)
         return 0.2126f * lin(rgb[0]) + 0.7152f * lin(rgb[1]) + 0.0722f * lin(rgb[2])
-    }
-
-    internal fun contrastRatio(a: Color, b: Color): Float {
-        val la = relativeLuminance(floatArrayOf(a.red, a.green, a.blue))
-        val lb = relativeLuminance(floatArrayOf(b.red, b.green, b.blue))
-        return (max(la, lb) + 0.05f) / (min(la, lb) + 0.05f)
     }
 
     private fun rgbToHsl(rgb: Int): FloatArray {
