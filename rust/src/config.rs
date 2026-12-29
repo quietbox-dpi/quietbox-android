@@ -92,7 +92,6 @@ impl TryFrom<UiConfig> for Config {
             udp_ttl: c.udp_ttl,
             accent: c.accent,
             theme: Config::default().theme, // the app keeps its own
-            health_site: String::new(), // only the desktop app tests a site
             active: c.active,
             categories: c
                 .categories
