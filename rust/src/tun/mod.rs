@@ -24,7 +24,8 @@ use tokio::{
 };
 use udp::UdpRelay;
 
-pub const TUN_MTU: usize = 1500;
+/// The same as in QuietboxVpnService.kt. TCP ends in the tunnel, so this may exceed the MTU of the network.
+pub const TUN_MTU: usize = 9000;
 
 pub struct RuntimeState {
     pub dns: Arc<Server>,

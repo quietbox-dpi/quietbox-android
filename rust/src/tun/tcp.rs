@@ -8,7 +8,7 @@ use core_engine::{config::Profile, proto, stream};
 use dns_resolver::Server;
 use smoltcp::{
     iface::{Config as IfaceConfig, Interface, SocketHandle, SocketSet},
-    phy::{ChecksumCapabilities, Device, DeviceCapabilities, Medium, RxToken, TxToken},
+    phy::{Checksum, ChecksumCapabilities, Device, DeviceCapabilities, Medium, RxToken, TxToken},
     socket::tcp::{self, SocketBuffer, State},
     time::{Duration as SmolDuration, Instant as SmolInstant},
     wire::{HardwareAddress, IpAddress, IpCidr, IpListenEndpoint, Ipv4Address, Ipv6Address},
@@ -28,7 +28,7 @@ use tokio::{
 };
 
 const MAX_TCP_SESSIONS: usize = 256;
-const TCP_BUF_SIZE: usize = 32 * 1024;
+const TCP_BUF_SIZE: usize = 128 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(6);
 const FIRST_MSG_TIMEOUT: Duration = Duration::from_secs(1);
 const MAX_FIRST_MSG: usize = 16 * 1024;
@@ -89,7 +89,10 @@ impl Device for VirtualIpDevice {
         let mut caps = DeviceCapabilities::default();
         caps.medium = Medium::Ip;
         caps.max_transmission_unit = self.mtu;
+        // the packets come from this device's memory, so checking them is wasted time
         caps.checksum = ChecksumCapabilities::default();
+        caps.checksum.ipv4 = Checksum::Tx;
+        caps.checksum.tcp = Checksum::Tx;
         caps
     }
 }
@@ -328,6 +331,9 @@ async fn relay_tcp_remote(
     let up = async {
         while let Some(chunk) = client_rx.recv().await {
             rw.write_all(&chunk).await?;
+            if client_rx.is_empty() {
+                wake.notify_one(); // the stack stops reading while this channel is full
+            }
         }
         let _ = rw.shutdown().await;
         Ok::<(), io::Error>(())

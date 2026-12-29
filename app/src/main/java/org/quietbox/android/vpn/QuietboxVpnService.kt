@@ -77,7 +77,7 @@ class QuietboxVpnService : VpnService() {
 
         val builder = Builder()
             .setSession(getString(R.string.app_name))
-            .setMtu(1500)
+            .setMtu(9000) // TUN_MTU in rust/src/tun/mod.rs
             .addAddress("10.10.10.1", 24)
             .addRoute("0.0.0.0", 0)
             .addDnsServer("10.10.10.2")
