@@ -94,6 +94,7 @@ impl TryFrom<UiConfig> for Config {
             health_site: c.health_site,
             udp_ttl: c.udp_ttl,
             accent: c.accent,
+            theme: Config::default().theme, // the app keeps its own
             active: c.active,
             categories: c
                 .categories

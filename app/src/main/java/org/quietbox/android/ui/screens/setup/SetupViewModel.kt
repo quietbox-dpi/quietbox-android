@@ -201,6 +201,14 @@ class SetupViewModel(
             sb.append("\n$unfixable siteye DNS veya IP engeli yüzünden ulaşılamadı. Stratejiler bunu çözemez.")
         }
 
+        if (report.ipBlocked.isNotEmpty()) {
+            repository.updateConfig(reloadVpn = false) { cfg ->
+                cfg.copy(categories = cfg.categories.map { cat ->
+                    cat.copy(probes = cat.probes.map { if (it.domain in report.ipBlocked) it.copy(enabled = false) else it })
+                })
+            }
+            sb.append("\nIP engeli olan siteler kapatıldı, bir sonraki kurulumda denenmeyecek: ${report.ipBlocked.joinToString()}")
+        }
         if (report.udpBlocked.isNotEmpty()) {
             sb.append("\n${report.udpBlocked.joinToString()} için UDP sunucularına ulaşılamadı. Siteler açılsa bile oyunlar ve sesli sohbet çalışmayabilir.")
         }
