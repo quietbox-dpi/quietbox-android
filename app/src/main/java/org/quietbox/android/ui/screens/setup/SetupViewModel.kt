@@ -7,9 +7,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.quietbox.android.R
+import org.quietbox.android.data.CoreText
 import org.quietbox.android.data.PreferencesRepository
 import org.quietbox.android.data.QuietboxRepository
-import org.quietbox.android.data.TurkishMapper
 import uniffi.quietbox_android.ScanCallback
 import uniffi.quietbox_android.UiBenchResult
 import uniffi.quietbox_android.UiProfile
@@ -63,7 +64,7 @@ class SetupViewModel(
         if (_uiState.value.isRunning) return
         val sites = repository.activeProbeDomains()
         if (sites.isEmpty()) {
-            repository.showNotice("Önce en az bir site açın.")
+            repository.showNotice(repository.text(R.string.setup_no_sites))
             return
         }
 
@@ -71,7 +72,7 @@ class SetupViewModel(
         blockedDomains.clear()
         _uiState.value = SetupUiState(
             phase = SetupPhase.DNS,
-            checks = sites.associateWith { SiteCheckBadge("Bekliyor", SiteCheckSeverity.PENDING) },
+            checks = sites.associateWith { SiteCheckBadge(repository.text(R.string.site_waiting), SiteCheckSeverity.PENDING) },
         )
 
         repository.startScan(
@@ -88,7 +89,7 @@ class SetupViewModel(
                         state.copy(
                             phase = SetupPhase.SITES,
                             checks = state.checks.keys.associateWith {
-                                SiteCheckBadge("Kontrol ediliyor", SiteCheckSeverity.PENDING)
+                                SiteCheckBadge(repository.text(R.string.site_checking), SiteCheckSeverity.PENDING)
                             },
                         )
                     }
@@ -108,12 +109,12 @@ class SetupViewModel(
                     _uiState.update { state ->
                         val nextChecks = state.checks.toMutableMap()
                         for (d in snapshot) {
-                            nextChecks[d] = SiteCheckBadge("Kontrol ediliyor", SiteCheckSeverity.PENDING)
+                            nextChecks[d] = SiteCheckBadge(repository.text(R.string.site_checking), SiteCheckSeverity.PENDING)
                         }
                         state.copy(
                             phase = SetupPhase.STRATEGIES,
                             progress = if (total > 0) index.toFloat() / total.toFloat() else 0f,
-                            tryingText = "Strateji deneniyor: ${index + 1} / $total",
+                            tryingText = repository.text(R.string.setup_trying, index + 1, total),
                             checks = nextChecks,
                         )
                     }
@@ -129,7 +130,7 @@ class SetupViewModel(
 
                 override fun onError(message: String) {
                     _uiState.update { it.copy(phase = SetupPhase.IDLE, progress = 0f, tryingText = "") }
-                    repository.showNotice("Kurulum durdu: ${TurkishMapper.error(message)}")
+                    repository.showNotice(repository.text(R.string.setup_stopped, CoreText.error(message) { repository.text(it) }))
                 }
             },
         )
@@ -168,36 +169,40 @@ class SetupViewModel(
         val sb = StringBuilder()
         if (winnerStrategy != null) {
             val newProfile = UiProfile(
-                name = TurkishMapper.SCAN_PROFILE,
+                name = CoreText.SCAN_PROFILE,
                 strategy = winnerStrategy,
                 // Probe domains only verify bypass; saved Automatic profile applies to all sites.
                 domains = emptyList(),
             )
             repository.updateConfig(reloadVpn = false) { cfg ->
                 val list = cfg.profiles.toMutableList()
-                val existing = list.indexOfFirst { it.name == TurkishMapper.SCAN_PROFILE }
+                val existing = list.indexOfFirst { it.name == CoreText.SCAN_PROFILE }
                 if (existing >= 0) list[existing] = newProfile else list.add(newProfile)
                 cfg.copy(
                     dnsServer = report.recommendedDns,
                     udpTtl = report.udpTtl,
-                    active = TurkishMapper.SCAN_PROFILE,
+                    active = CoreText.SCAN_PROFILE,
                     profiles = list,
                 )
             }
             sb.append(
-                "Açılan engelli site: ${report.openedDomains.size} / $blocked. " +
-                    "\"${TurkishMapper.shownProfile(TurkishMapper.SCAN_PROFILE)}\" profili olarak kaydedildi.",
+                repository.text(
+                    R.string.setup_result_opened,
+                    report.openedDomains.size,
+                    blocked,
+                    repository.text(R.string.profile_automatic),
+                ),
             )
         } else {
             repository.updateConfig(reloadVpn = false) { it.copy(dnsServer = report.recommendedDns, udpTtl = report.udpTtl) }
             if (blocked == 0) {
-                sb.append("Paket incelemesiyle engellenen site yok, bu yüzden yalnızca DNS değiştirildi.")
+                sb.append(repository.text(R.string.setup_result_none_blocked))
             } else {
-                sb.append("$blocked engelli sitenin hiçbiri açılamadı. Yalnızca DNS değiştirildi.")
+                sb.append(repository.text(R.string.setup_result_none_opened, blocked))
             }
         }
         if (unfixable > 0) {
-            sb.append("\n$unfixable siteye DNS veya IP engeli yüzünden ulaşılamadı. Stratejiler bunu çözemez.")
+            sb.append('\n').append(repository.text(R.string.setup_result_unfixable, unfixable))
         }
 
         if (report.ipBlocked.isNotEmpty()) {
@@ -206,10 +211,10 @@ class SetupViewModel(
                     cat.copy(probes = cat.probes.map { if (it.domain in report.ipBlocked) it.copy(enabled = false) else it })
                 })
             }
-            sb.append("\nIP engeli olan siteler kapatıldı, bir sonraki kurulumda denenmeyecek: ${report.ipBlocked.joinToString()}")
+            sb.append('\n').append(repository.text(R.string.setup_result_ip_blocked, report.ipBlocked.joinToString()))
         }
         if (report.udpBlocked.isNotEmpty()) {
-            sb.append("\n${report.udpBlocked.joinToString()} için UDP sunucularına ulaşılamadı. Siteler açılsa bile oyunlar ve sesli sohbet çalışmayabilir.")
+            sb.append('\n').append(repository.text(R.string.setup_result_udp_blocked, report.udpBlocked.joinToString()))
         }
 
         preferences.setSetupCompleted(true)
@@ -223,10 +228,10 @@ class SetupViewModel(
     }
 
     private fun siteBadge(status: UiSiteStatus, isDpiBlocked: Boolean): SiteCheckBadge = when {
-        status == UiSiteStatus.OK -> SiteCheckBadge("Erişilebilir", SiteCheckSeverity.OK)
-        isDpiBlocked -> SiteCheckBadge("Engelli", SiteCheckSeverity.BLOCKED)
-        status == UiSiteStatus.DNS_FAILED -> SiteCheckBadge("DNS yanıtı yok", SiteCheckSeverity.UNFIXABLE)
-        else -> SiteCheckBadge("IP engelli", SiteCheckSeverity.UNFIXABLE)
+        status == UiSiteStatus.OK -> SiteCheckBadge(repository.text(R.string.site_ok), SiteCheckSeverity.OK)
+        isDpiBlocked -> SiteCheckBadge(repository.text(R.string.site_blocked), SiteCheckSeverity.BLOCKED)
+        status == UiSiteStatus.DNS_FAILED -> SiteCheckBadge(repository.text(R.string.site_dns_failed), SiteCheckSeverity.UNFIXABLE)
+        else -> SiteCheckBadge(repository.text(R.string.site_ip_blocked), SiteCheckSeverity.UNFIXABLE)
     }
 
     override fun onCleared() {

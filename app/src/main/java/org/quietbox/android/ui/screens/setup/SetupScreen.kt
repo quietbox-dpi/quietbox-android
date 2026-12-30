@@ -58,8 +58,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.quietbox.android.R
+import org.quietbox.android.data.CoreText
 import org.quietbox.android.data.QuietboxRepository
-import org.quietbox.android.data.TurkishMapper
 import org.quietbox.android.ui.components.StatusPill
 import org.quietbox.android.ui.components.TechnicalDetails
 import org.quietbox.android.ui.theme.LocalQuietboxColors
@@ -340,7 +340,7 @@ private fun CategoryCard(
     onRemoveProbe: (String) -> Unit,
 ) {
     val activeCount = if (category.enabled) category.probes.count { it.enabled } else 0
-    val isCustom = category.name == TurkishMapper.CUSTOM_CATEGORY
+    val isCustom = category.name == CoreText.CUSTOM_CATEGORY
     val semantic = LocalQuietboxColors.current
 
     Card(
@@ -363,7 +363,7 @@ private fun CategoryCard(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = TurkishMapper.category(category.name),
+                    text = CoreText.category(category.name)?.let { stringResource(it) } ?: category.name,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,

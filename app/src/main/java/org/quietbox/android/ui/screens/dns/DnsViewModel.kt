@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import org.quietbox.android.R
 import org.quietbox.android.data.QuietboxRepository
 import uniffi.quietbox_android.UiBenchResult
 import uniffi.quietbox_android.UiConfig
@@ -59,6 +60,7 @@ class DnsViewModel(
                 presetSpecs = repository.presetSpecs(),
                 results = results,
                 bestSpec = repository.recommendedDnsSpec(results),
+                text = { repository.text(it) },
             ),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DnsUiState())
@@ -97,6 +99,7 @@ internal fun buildProviderRows(
     presetSpecs: List<String>,
     results: List<UiBenchResult>,
     bestSpec: String?,
+    text: (Int) -> String,
 ): List<DnsProviderItem> {
     val allSpecs = presetSpecs + config.dnsCustom
     val resultsBySpec = results.associateBy { it.spec }
@@ -107,7 +110,7 @@ internal fun buildProviderRows(
         val r = resultsBySpec[spec]
         val isCustom = config.dnsCustom.contains(spec)
         val name = if (isCustom) spec else presetProviderName(spec)
-        val protoLabel = protocolLabel(r?.protocol ?: inferProtocol(spec))
+        val protoLabel = protocolLabel(r?.protocol ?: inferProtocol(spec), text(R.string.dns_plain))
         val option = DnsOptionItem(
             spec = spec,
             protocolLabel = protoLabel,
@@ -131,8 +134,8 @@ internal fun buildProviderRows(
 
         val detail = options.mapNotNull { o ->
             when {
-                o.poisoned -> "${o.protocolLabel}: müdahale var"
-                o.failed -> "${o.protocolLabel}: yanıt yok"
+                o.poisoned -> "${o.protocolLabel}: ${text(R.string.dns_detail_poisoned)}"
+                o.failed -> "${o.protocolLabel}: ${text(R.string.dns_detail_failed)}"
                 o.latencyMs != null -> "${o.protocolLabel} ${o.latencyMs} ms"
                 else -> null
             }
@@ -143,7 +146,7 @@ internal fun buildProviderRows(
             shownSpec = shown.spec,
             detail = detail,
             latencyLabel = when {
-                shown.failed -> "Yanıt yok"
+                shown.failed -> text(R.string.dns_failed)
                 shown.latencyMs == null -> "–"
                 else -> "${shown.latencyMs} ms"
             },
@@ -171,10 +174,10 @@ private fun inferProtocol(spec: String): UiDnsProtocol = when {
     else -> UiDnsProtocol.PLAIN
 }
 
-private fun protocolLabel(protocol: UiDnsProtocol): String = when (protocol) {
+private fun protocolLabel(protocol: UiDnsProtocol, plain: String): String = when (protocol) {
     UiDnsProtocol.DO_H -> "DoH"
     UiDnsProtocol.DO_T -> "DoT"
-    UiDnsProtocol.PLAIN -> "Düz DNS"
+    UiDnsProtocol.PLAIN -> plain
 }
 
 private fun presetProviderName(spec: String): String {

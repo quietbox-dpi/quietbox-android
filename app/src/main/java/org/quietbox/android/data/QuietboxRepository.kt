@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import org.quietbox.android.R
 import org.quietbox.android.vpn.QuietboxVpnService
 import org.quietbox.android.vpn.userReason
 import uniffi.quietbox_android.QuietboxException
@@ -56,6 +57,10 @@ class QuietboxRepository(
         )
     }
 
+    fun text(id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    private fun error(message: String): String = CoreText.error(message) { text(it) }
+
     fun showNotice(message: String) {
         _notice.value = message
     }
@@ -96,10 +101,10 @@ class QuietboxRepository(
             }
             true
         } catch (e: QuietboxException) {
-            _notice.value = "Ayarlar kaydedilemedi: ${TurkishMapper.error(e.userReason())}"
+            _notice.value = text(R.string.notice_save_failed, error(e.userReason()))
             false
         } catch (e: Exception) {
-            _notice.value = "Ayarlar kaydedilemedi: ${TurkishMapper.error(e.message.orEmpty())}"
+            _notice.value = text(R.string.notice_save_failed, error(e.message.orEmpty()))
             false
         }
     }
@@ -115,15 +120,15 @@ class QuietboxRepository(
         rawStrategy: String,
         domainsInput: List<String>,
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        val storedName = TurkishMapper.storedProfile(rawName.trim())
+        val storedName = CoreText.storedProfile(rawName.trim()) { text(it) }
         if (storedName.isEmpty()) {
-            return@withContext Result.failure(IllegalArgumentException("Profile bir ad verin."))
+            return@withContext Result.failure(IllegalArgumentException(text(R.string.notice_name_missing)))
         }
         val normalizedStrategy = try {
             validateStreamStrategy(rawStrategy)
         } catch (e: QuietboxException) {
             return@withContext Result.failure(
-                IllegalArgumentException("Strateji: ${TurkishMapper.error(e.userReason())}"),
+                IllegalArgumentException(text(R.string.notice_strategy, error(e.userReason()))),
             )
         }
 
@@ -133,7 +138,7 @@ class QuietboxRepository(
             if (trimmed.isEmpty()) continue
             val clean = cleanDomainName(trimmed)
                 ?: return@withContext Result.failure(
-                    IllegalArgumentException("'$trimmed' geçerli bir alan adı değil."),
+                    IllegalArgumentException(text(R.string.notice_invalid_domain, trimmed)),
                 )
             if (!cleanedDomains.contains(clean)) {
                 cleanedDomains.add(clean)
@@ -144,7 +149,7 @@ class QuietboxRepository(
         val duplicate = current.profiles.withIndex().any { (i, p) -> p.name == storedName && i != index }
         if (duplicate) {
             return@withContext Result.failure(
-                IllegalArgumentException("\"${TurkishMapper.shownProfile(storedName)}\" adlı bir profil zaten var."),
+                IllegalArgumentException(text(R.string.notice_profile_exists, CoreText.shownProfile(storedName) { text(it) })),
             )
         }
 
@@ -165,7 +170,7 @@ class QuietboxRepository(
             }
             cfg.copy(active = nextActive, profiles = list)
         }
-        if (ok) Result.success(Unit) else Result.failure(IllegalStateException("Kaydedilemedi."))
+        if (ok) Result.success(Unit) else Result.failure(IllegalStateException(text(R.string.notice_not_saved)))
     }
 
     suspend fun deleteProfile(index: Int) {
@@ -186,10 +191,10 @@ class QuietboxRepository(
         val valid = try {
             validateDnsServer(rawSpec)
         } catch (e: QuietboxException) {
-            return@withContext Result.failure(IllegalArgumentException(TurkishMapper.error(e.userReason())))
+            return@withContext Result.failure(IllegalArgumentException(error(e.userReason())))
         }
         if (allDnsSpecs().contains(valid)) {
-            return@withContext Result.failure(IllegalArgumentException("Bu sunucu zaten listede."))
+            return@withContext Result.failure(IllegalArgumentException(text(R.string.notice_server_exists)))
         }
         updateConfig(reloadVpn = false) { it.copy(dnsCustom = it.dnsCustom + valid) }
         Result.success(Unit)
@@ -235,19 +240,19 @@ class QuietboxRepository(
 
     suspend fun addCustomProbe(rawDomain: String): Result<Unit> = withContext(Dispatchers.IO) {
         val domain = cleanDomainName(rawDomain)
-            ?: return@withContext Result.failure(IllegalArgumentException("'$rawDomain' geçerli bir alan adı değil."))
+            ?: return@withContext Result.failure(IllegalArgumentException(text(R.string.notice_invalid_domain, rawDomain)))
         val exists = _config.value.categories.any { cat -> cat.probes.any { it.domain == domain } }
         if (exists) {
-            return@withContext Result.failure(IllegalArgumentException("$domain zaten listede."))
+            return@withContext Result.failure(IllegalArgumentException(text(R.string.notice_site_exists, domain)))
         }
         updateConfig(reloadVpn = false) { cfg ->
             val cats = cfg.categories.toMutableList()
-            val idx = cats.indexOfFirst { it.name == TurkishMapper.CUSTOM_CATEGORY }
+            val idx = cats.indexOfFirst { it.name == CoreText.CUSTOM_CATEGORY }
             val newProbe = UiProbe(domain = domain, enabled = true)
             if (idx >= 0) {
                 cats[idx] = cats[idx].copy(probes = cats[idx].probes + newProbe)
             } else {
-                cats.add(UiCategory(name = TurkishMapper.CUSTOM_CATEGORY, enabled = true, probes = listOf(newProbe)))
+                cats.add(UiCategory(name = CoreText.CUSTOM_CATEGORY, enabled = true, probes = listOf(newProbe)))
             }
             cfg.copy(categories = cats)
         }
@@ -257,7 +262,7 @@ class QuietboxRepository(
     suspend fun removeCustomProbe(domain: String) {
         updateConfig(reloadVpn = false) { cfg ->
             val cats = cfg.categories.map { cat ->
-                if (cat.name == TurkishMapper.CUSTOM_CATEGORY) {
+                if (cat.name == CoreText.CUSTOM_CATEGORY) {
                     cat.copy(probes = cat.probes.filterNot { it.domain == domain })
                 } else {
                     cat

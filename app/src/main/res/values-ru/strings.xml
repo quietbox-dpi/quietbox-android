@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">quietbox</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_dns">DNS</string>
+    <string name="nav_profiles">Стратегии</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Notification & Quick Settings -->
+    <string name="vpn_channel_name">Состояние VPN</string>
+    <string name="vpn_channel_desc">Показывается, пока включено локальное VPN-подключение quietbox</string>
+    <string name="vpn_notification_title">quietbox включён</string>
+    <string name="vpn_notification_stop">Выключить</string>
+    <string name="tile_off">Выключено</string>
+    <string name="tile_on">Включено</string>
+    <string name="tile_connecting">Подключение</string>
+
+    <!-- Dashboard -->
+    <string name="status_connected">Подключено</string>
+    <string name="status_connecting">Подключение</string>
+    <string name="status_disconnected">Выключено</string>
+    <string name="status_connected_detail">Работает</string>
+    <string name="status_connecting_detail">Запуск локального VPN-туннеля</string>
+    <string name="status_disconnected_detail">Нажмите кнопку, чтобы включить</string>
+    <string name="action_turn_on">Включить</string>
+    <string name="action_turn_off">Выключить</string>
+    <string name="label_active_profile">Активный профиль</string>
+    <string name="label_none">Нет</string>
+    <string name="label_mode">Режим</string>
+    <string name="label_dns_server">DNS-сервер</string>
+    <string name="label_covered_domains">Охват доменов</string>
+    <string name="label_all_sites">Все сайты</string>
+    <string name="label_technical_details">Технические подробности</string>
+    <string name="action_change">Изменить</string>
+    <string name="action_start_setup">Начать настройку</string>
+    <string name="vpn_footer_active">Локальный VPN работает. Приложение можно свернуть.</string>
+    <string name="vpn_footer_ready">Локальный VPN готов</string>
+    <string name="vpn_permission_denied">Разрешение на VPN не предоставлено.</string>
+
+    <!-- Setup -->
+    <string name="setup_welcome_title">Добро пожаловать в quietbox</string>
+    <string name="setup_title">Настройка</string>
+    <string name="setup_subtitle">Определяет, что заблокировано на вашем подключении и как это открыть. Root не нужен: всё работает через локальный VPN.</string>
+    <string name="setup_step_dns">Сравнить DNS-серверы</string>
+    <string name="setup_step_sites">Проверить сайты</string>
+    <string name="setup_step_strategy">Найти стратегию</string>
+    <string name="setup_open_app">Запустить quietbox</string>
+    <string name="setup_run_again">Повторить</string>
+    <string name="setup_start">Начать</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_back">Назад</string>
+    <string name="setup_done_heading">Настройка завершена</string>
+    <string name="setup_sites_heading">Сайты для проверки</string>
+    <string name="setup_add_site_label">Добавить сайт</string>
+    <string name="setup_add_site_placeholder">example.com</string>
+    <string name="setup_custom_empty">Здесь появятся добавленные вами сайты.</string>
+    <string name="action_add">Добавить</string>
+
+    <!-- DNS -->
+    <string name="dns_title">DNS</string>
+    <string name="dns_subtitle">Пока quietbox включён, DNS-запросы устройства идут на этот сервер. Шифрованный DNS (DoH, DoT) нельзя подменить по пути, а обычный DNS подменяют часто.</string>
+    <string name="dns_benchmark">Проверить скорость</string>
+    <string name="dns_benchmarking">Измерение…</string>
+    <string name="dns_custom_heading">Свой сервер</string>
+    <string name="dns_address_label">Адрес</string>
+    <string name="dns_address_placeholder">https://…, tls://… или IP</string>
+    <string name="dns_best">Лучший</string>
+    <string name="dns_poisoned">Подмена</string>
+    <string name="dns_private_dns_warning_title">В системе включён персональный DNS</string>
+    <string name="dns_private_dns_warning_body">Если в Android включён персональный DNS-сервер, система может отправлять часть запросов на него, а не на DNS quietbox. Для лучшей совместимости выключите его или выберите автоматический режим.</string>
+    <string name="dns_open_network_settings">Настройки сети</string>
+
+    <!-- Profiles -->
+    <string name="profiles_title">Стратегии</string>
+    <string name="profiles_subtitle">Профиль применяет свою стратегию ко всем сайтам или только к добавленным доменам и их поддоменам.</string>
+    <string name="profiles_new">Новый профиль</string>
+    <string name="profiles_active">Активен</string>
+    <string name="profiles_name_label">Имя профиля</string>
+    <string name="profiles_strategy_label">Флаги стратегии</string>
+    <string name="profiles_strategy_placeholder">--split-pos=1,midsld --disorder</string>
+    <string name="profiles_domains_label">Домены</string>
+    <string name="profiles_domains_empty">Если не добавить домены, профиль действует для всех сайтов.</string>
+    <string name="profiles_add_domain_label">Добавить домен</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_use">Выбрать</string>
+    <string name="action_delete">Удалить</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_subtitle">Изменения сохраняются сразу.</string>
+    <string name="settings_appearance">Внешний вид</string>
+    <string name="settings_theme">Тема</string>
+    <string name="theme_system">Система</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="settings_dynamic_color">Цвета Material You</string>
+    <string name="settings_dynamic_color_desc">Использует системную палитру на основе ваших обоев.</string>
+    <string name="settings_accent_color">Цвет акцента</string>
+    <string name="settings_custom_color">Свой цвет</string>
+    <string name="action_apply">Применить</string>
+    <string name="settings_vpn_section">VPN и сеть</string>
+    <string name="settings_rerun_setup">Настройка</string>
+    <string name="settings_rerun_setup_desc">Заново проверяет подключение и выбирает DNS-сервер и стратегию.</string>
+    <string name="settings_app_filter">Фильтр приложений</string>
+    <string name="settings_app_filter_desc">Выберите, какие приложения работают через quietbox.</string>
+    <string name="settings_block_quic">Блокировать QUIC (переход на TCP)</string>
+    <string name="settings_block_quic_desc">Отбрасывает запросы QUIC на UDP/443, чтобы браузеры переходили на TCP/TLS, где можно обойти DPI.</string>
+    <string name="settings_auto_start">Запуск при включении</string>
+    <string name="settings_auto_start_desc">Включает VPN quietbox после перезагрузки устройства.</string>
+    <string name="settings_always_on_vpn">Постоянная VPN</string>
+    <string name="settings_always_on_vpn_desc">Управляйте постоянной VPN в настройках VPN Android.</string>
+    <string name="settings_battery_opt">Оптимизация батареи</string>
+    <string name="settings_battery_opt_desc">Можно снять ограничение батареи, чтобы quietbox не останавливался в фоне.</string>
+    <string name="settings_open">Открыть</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_engine">Обработка пакетов</string>
+    <string name="settings_engine_value">Android VpnService · Stream + TUN (Rust)</string>
+    <string name="settings_version">Версия</string>
+
+    <!-- App Filter -->
+    <string name="app_filter_title">Фильтр приложений</string>
+    <string name="app_filter_mode_exclude">Исключить выбранные</string>
+    <string name="app_filter_mode_include">Только выбранные</string>
+    <string name="app_filter_search">Поиск приложений</string>
+    <string name="app_filter_show_system">Системные приложения</string>
+    <string name="app_filter_empty">Подходящих приложений нет.</string>
+
+    <!-- Setup results -->
+    <string name="site_waiting">Ожидает</string>
+    <string name="site_checking">Проверка</string>
+    <string name="site_ok">Доступен</string>
+    <string name="site_blocked">Заблокирован</string>
+    <string name="site_dns_failed">Нет ответа DNS</string>
+    <string name="site_ip_blocked">Блокировка по IP</string>
+    <string name="setup_no_sites">Сначала включите хотя бы один сайт.</string>
+    <string name="setup_trying">Проверка стратегии: %1$d / %2$d</string>
+    <string name="setup_stopped">Настройка остановлена: %1$s</string>
+    <string name="setup_result_opened">Открыто заблокированных сайтов: %1$d / %2$d. Сохранено как профиль «%3$s».</string>
+    <string name="setup_result_none_blocked">Нет сайтов, заблокированных анализом пакетов, поэтому изменён только DNS.</string>
+    <string name="setup_result_none_opened">Открыто заблокированных сайтов: 0 / %1$d. Изменён только DNS.</string>
+    <string name="setup_result_unfixable">Сайты, недоступные из-за блокировки DNS или IP: %1$d. Стратегии здесь не помогут.</string>
+    <string name="setup_result_ip_blocked">Сайты, заблокированные по IP, отключены и не будут проверяться при следующей настройке: %1$s</string>
+    <string name="setup_result_udp_blocked">UDP-серверы недоступны: %1$s. Игры и голосовой чат могут не работать, даже если сайты открываются.</string>
+
+    <!-- DNS results -->
+    <string name="dns_plain">DNS</string>
+    <string name="dns_detail_poisoned">подмена</string>
+    <string name="dns_detail_failed">нет ответа</string>
+    <string name="dns_failed">Нет ответа</string>
+
+    <!-- Profiles, app filter and notices -->
+    <string name="profile_automatic">Авто</string>
+    <string name="profile_custom">Свой</string>
+    <string name="profiles_domain_count">Домены: %1$d</string>
+    <string name="app_filter_all">Все приложения</string>
+    <string name="app_filter_excluded">Исключено приложений: %1$d</string>
+    <string name="app_filter_included">Выбрано приложений: %1$d</string>
+    <string name="notice_profile_saved">Профиль сохранён.</string>
+    <string name="notice_save_failed">Не удалось сохранить настройки: %1$s</string>
+    <string name="notice_not_saved">Не удалось сохранить.</string>
+    <string name="notice_name_missing">Укажите имя профиля.</string>
+    <string name="notice_strategy">Стратегия: %1$s</string>
+    <string name="notice_invalid_domain">\'%1$s\' — недопустимый домен.</string>
+    <string name="notice_profile_exists">Профиль «%1$s» уже существует.</string>
+    <string name="notice_server_exists">Этот сервер уже есть в списке.</string>
+    <string name="notice_site_exists">%1$s уже есть в списке.</string>
+    <string name="notice_invalid_color">\'%1$s\' — недопустимый цвет. Введите шестизначный код, например #9BD48A.</string>
+
+    <!-- Categories of quietbox-common -->
+    <string name="category_gaming">Игры и сообщества</string>
+    <string name="category_developer">Разработка и ссылки</string>
+    <string name="category_esim">Магазины eSIM</string>
+    <string name="category_media">Радио, аудио и медиа</string>
+    <string name="category_sports">Спорт и билеты</string>
+    <string name="category_news">Новости и справка</string>
+    <string name="category_custom">Свои сайты</string>
+    <string name="category_vpn">VPN-провайдеры</string>
+    <string name="category_crypto">Криптобиржи</string>
+
+    <!-- Errors of quietbox-core, replaced in CoreText -->
+    <string name="error_android_stream">на Android используйте параметры потока (--split-pos или --tlsrec)</string>
+    <string name="error_no_dns">ни один DNS-сервер не дал верного ответа; проверьте подключение к интернету</string>
+    <string name="error_recommended_dns">неверный DNS-сервер</string>
+    <string name="error_empty_strategy">флаги не могут быть пустыми</string>
+    <string name="error_unsupported_option">неподдерживаемый параметр</string>
+    <string name="error_unsupported_mode">неподдерживаемый режим desync</string>
+    <string name="error_unsupported_fooling">неподдерживаемый тип fooling</string>
+    <string name="error_one_split_mode">можно указать только один режим разбиения</string>
+    <string name="error_desync_missing">отсутствует --dpi-desync</string>
+    <string name="error_fakes_need">для фейковых пакетов нужен --dpi-desync-ttl или --dpi-desync-fooling</string>
+    <string name="error_repeats">число повторов должно быть от 1 до 64</string>
+    <string name="error_seqovl">в режимах разбиения seqovl должен быть положительным числом</string>
+    <string name="error_needs_split">нужен --split-pos или --tlsrec</string>
+    <string name="error_altorder">altorder должен быть суммой 0-3 и 0, 8 или 16</string>
+    <string name="error_many_positions">можно указать не более 64 позиций разбиения</string>
+    <string name="error_position">неверная позиция разбиения</string>
+    <string name="error_number">неверное число</string>
+    <string name="error_fake_tls_mod">неверный fake-tls-mod</string>
+    <string name="error_hex">нужен формат 0xHEX, введено:</string>
+    <string name="error_value">неверное значение \'</string>
+    <string name="error_doh_address">Неверный адрес DoH</string>
+    <string name="error_dot_port">Неверный порт DoT</string>
+    <string name="error_dot_host">Неверный сервер DoT</string>
+    <string name="error_server_format">введите https://…, tls://… или IP-адрес</string>
+    <string name="error_permission">Доступ запрещён</string>
+    <string name="error_no_file">Файл или папка не найдены</string>
+    <string name="error_no_space">На диске нет места</string>
+</resources>

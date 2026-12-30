@@ -4,7 +4,8 @@ The native Android app for quietbox, written in Kotlin and Jetpack Compose with 
 It runs a local `VpnService` (no root required) that routes device DNS through encrypted DoH/DoT
 servers and applies stream-level DPI desync to outgoing HTTP/HTTPS connections.
 
-The UI is in Turkish only.
+The UI is in Turkish, English and Russian. It follows the system language, with English for any other;
+on Android 13 and later it can be changed for the app alone in the system settings.
 
 ## Architecture
 

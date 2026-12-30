@@ -46,8 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.quietbox.android.R
+import org.quietbox.android.data.CoreText
 import org.quietbox.android.data.QuietboxRepository
-import org.quietbox.android.data.TurkishMapper
 import org.quietbox.android.ui.components.PowerButton
 import org.quietbox.android.ui.components.TechnicalDetails
 import org.quietbox.android.vpn.LinkState
@@ -71,8 +71,8 @@ fun DashboardScreen(
         config.profiles.firstOrNull { it.name == config.active }
     }
     val modeText = remember(activeProfile) {
-        activeProfile?.let {
-            TurkishMapper.modeLabel(it.name, repository.streamModeDescription(it.strategy))
+        activeProfile?.let { profile ->
+            CoreText.modeLabel(profile.name, repository.streamModeDescription(profile.strategy)) { repository.text(it) }
         }.orEmpty()
     }
     val isOn = linkState == LinkState.CONNECTED
@@ -139,7 +139,7 @@ fun DashboardScreen(
                         )
                         Text(
                             text = if (activeProfile != null) {
-                                TurkishMapper.shownProfile(activeProfile.name)
+                                CoreText.shownProfile(activeProfile.name) { repository.text(it) }
                             } else {
                                 stringResource(R.string.label_none)
                             },
@@ -168,7 +168,7 @@ fun DashboardScreen(
                 }
                 InfoRow(
                     label = stringResource(R.string.label_dns_server),
-                    value = formatDnsLabel(config.dnsServer),
+                    value = formatDnsLabel(config.dnsServer, plain = stringResource(R.string.dns_plain)),
                 )
                 if (activeProfile != null) {
                     InfoRow(
@@ -251,7 +251,7 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                         }
                         Text(
-                            text = TurkishMapper.shownProfile(profile.name),
+                            text = CoreText.shownProfile(profile.name) { repository.text(it) },
                             style = MaterialTheme.typography.bodyLarge,
                             color = if (selected) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
@@ -293,11 +293,11 @@ private fun InfoRow(label: String, value: String) {
     }
 }
 
-internal fun formatDnsLabel(spec: String): String {
+internal fun formatDnsLabel(spec: String, plain: String): String {
     val proto = when {
         spec.startsWith("https://") -> "DoH"
         spec.startsWith("tls://") -> "DoT"
-        else -> "Düz DNS"
+        else -> plain
     }
     val host = spec.substringAfter("://", spec).substringBefore("/")
     val provider = when (host) {

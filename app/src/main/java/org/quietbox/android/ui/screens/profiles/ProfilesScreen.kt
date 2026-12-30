@@ -54,8 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.quietbox.android.R
+import org.quietbox.android.data.CoreText
 import org.quietbox.android.data.QuietboxRepository
-import org.quietbox.android.data.TurkishMapper
 import org.quietbox.android.ui.components.StatusPill
 import uniffi.quietbox_android.UiProfile
 
@@ -112,7 +112,7 @@ fun ProfilesScreen(
                         repository.saveProfile(null, name, strategy, domains)
                             .onSuccess {
                                 addingNew = false
-                                repository.showNotice("Profil kaydedildi.")
+                                repository.showNotice(repository.text(R.string.notice_profile_saved))
                             }
                             .onFailure { repository.showNotice(it.message.orEmpty()) }
                     }
@@ -133,7 +133,7 @@ fun ProfilesScreen(
                     onSave = { name, strategy, domains ->
                         scope.launch {
                             repository.saveProfile(index, name, strategy, domains)
-                                .onSuccess { repository.showNotice("Profil kaydedildi.") }
+                                .onSuccess { repository.showNotice(repository.text(R.string.notice_profile_saved)) }
                                 .onFailure { repository.showNotice(it.message.orEmpty()) }
                         }
                     },
@@ -159,7 +159,7 @@ private fun ExistingProfileCard(
 ) {
     ProfileEditorCard(
         index = index,
-        initialName = TurkishMapper.shownProfile(profile.name),
+        initialName = CoreText.shownProfile(profile.name) { repository.text(it) },
         initialStrategy = profile.strategy,
         initialDomains = profile.domains,
         isActive = isActive,
@@ -267,7 +267,7 @@ private fun ProfileEditorCard(
                         StatusPill(text = stringResource(R.string.label_all_sites))
                     } else {
                         Text(
-                            text = "${domains.size} alan adı",
+                            text = stringResource(R.string.profiles_domain_count, domains.size),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

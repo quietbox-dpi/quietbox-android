@@ -82,13 +82,11 @@ fun SettingsScreen(
     val currentAccentRgb = remember(config.accent) { QuietboxPalette.parseOrDefault(config.accent) }
     var hexInput by remember(config.accent) { mutableStateOf("") }
 
-    val filterSummary = remember(prefs.splitTunnelMode, prefs.splitTunnelPackages) {
-        val count = prefs.splitTunnelPackages.size
-        when {
-            count == 0 -> "Tüm uygulamalar"
-            prefs.splitTunnelMode == SplitTunnelMode.EXCLUDE -> "$count uygulama hariç tutuldu"
-            else -> "Yalnızca $count uygulama seçili"
-        }
+    val filteredApps = prefs.splitTunnelPackages.size
+    val filterSummary = when {
+        filteredApps == 0 -> stringResource(R.string.app_filter_all)
+        prefs.splitTunnelMode == SplitTunnelMode.EXCLUDE -> stringResource(R.string.app_filter_excluded, filteredApps)
+        else -> stringResource(R.string.app_filter_included, filteredApps)
     }
 
     Column(
@@ -217,7 +215,7 @@ fun SettingsScreen(
                             }
                         } else {
                             repository.showNotice(
-                                "'${hexInput.trim()}' geçerli bir renk değil. #9BD48A gibi altı haneli bir kod girin.",
+                                repository.text(R.string.notice_invalid_color, hexInput.trim()),
                             )
                         }
                     }

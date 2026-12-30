@@ -23,8 +23,8 @@ import kotlinx.coroutines.launch
 import org.quietbox.android.MainActivity
 import org.quietbox.android.QuietboxApp
 import org.quietbox.android.R
+import org.quietbox.android.data.CoreText
 import org.quietbox.android.data.SplitTunnelMode
-import org.quietbox.android.data.TurkishMapper
 import uniffi.quietbox_android.QuietboxException
 import uniffi.quietbox_android.isTunnelRunning
 import uniffi.quietbox_android.loadConfig
@@ -113,11 +113,11 @@ class QuietboxVpnService : VpnService() {
             try {
                 startTunnel(tunInterface.detachFd(), configPath, prefs.blockQuic)
             } catch (e: QuietboxException) {
-                VpnStateHolder.setError(TurkishMapper.error(e.userReason()))
+                VpnStateHolder.setError(CoreText.error(e.userReason()) { getString(it) })
                 teardown()
                 return
             } catch (e: Exception) {
-                VpnStateHolder.setError(TurkishMapper.error(e.message.orEmpty()))
+                VpnStateHolder.setError(CoreText.error(e.message.orEmpty()) { getString(it) })
                 teardown()
                 return
             }
@@ -135,7 +135,7 @@ class QuietboxVpnService : VpnService() {
             reloadTunnel(app.configFile.absolutePath, prefs.blockQuic)
             updateNotification(buildStatusSubtitle())
         } catch (e: QuietboxException) {
-            VpnStateHolder.setError(TurkishMapper.error(e.userReason()))
+            VpnStateHolder.setError(CoreText.error(e.userReason()) { getString(it) })
         }
     }
 
@@ -177,7 +177,7 @@ class QuietboxVpnService : VpnService() {
     private fun buildStatusSubtitle(): String {
         val app = application as QuietboxApp
         val cfg = runCatching { loadConfig(app.configFile.absolutePath) }.getOrNull()
-        val profile = cfg?.active?.takeIf { it.isNotBlank() }?.let { TurkishMapper.shownProfile(it) }
+        val profile = cfg?.active?.takeIf { it.isNotBlank() }?.let { name -> CoreText.shownProfile(name) { getString(it) } }
         val stateLabel = when (VpnStateHolder.linkState.value) {
             LinkState.CONNECTED -> getString(R.string.status_connected)
             LinkState.CONNECTING -> getString(R.string.status_connecting)
