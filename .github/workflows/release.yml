@@ -15,6 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # the app compares its own version with the newest one, and a wrong one would announce what people already have
+      - name: Check that the tag is the version in build.gradle.kts
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^ *versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          tag=${GITHUB_REF_NAME#v}
+          [[ "${tag%%-*}" == "$version" || "${tag%%-*}" == "${version%.0}" ]] || { echo "::error::build.gradle.kts says $version, the tag $GITHUB_REF_NAME"; exit 1; }
       - uses: ./.github/actions/build-native
 
       # A new key per build would make Android refuse to install one build over another.
@@ -81,3 +88,21 @@ jobs:
           files: dist/quietbox-android-*.apk
           prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
+          body: |
+            <!-- The website and the apps read this. Write items such as "- **Setup is faster:** any explanation".
+            The apps show only the bold titles, so each has to make sense alone.
+            Nobody hears about this release before there are items in Turkish and English. -->
+            ## Yenilikler
+
+
+            ---
+
+            ## What's new
+
+
+            ---
+
+            ## Что нового
+
+
+            ---

@@ -247,19 +247,29 @@ fun SettingsScreen(
 
         TileList(title = stringResource(R.string.settings_about)) {
             SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(0, 2),
+                shapes = ListItemDefaults.segmentedShapes(0, 3),
                 colors = tileColors(),
                 contentPadding = TilePadding,
             ) {
                 TileText(stringResource(R.string.settings_engine), stringResource(R.string.settings_engine_value))
             }
             SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(1, 2),
+                shapes = ListItemDefaults.segmentedShapes(1, 3),
                 colors = tileColors(),
                 contentPadding = TilePadding,
             ) {
                 TileText(stringResource(R.string.settings_version), BuildConfig.VERSION_NAME)
             }
+            SwitchTile(
+                index = 2,
+                count = 3,
+                title = stringResource(R.string.settings_updates),
+                supporting = stringResource(R.string.settings_updates_desc),
+                checked = prefs.checkUpdates,
+                onCheckedChange = { enabled ->
+                    scope.launch { preferencesRepository.setCheckUpdates(enabled) }
+                },
+            )
         }
     }
 }

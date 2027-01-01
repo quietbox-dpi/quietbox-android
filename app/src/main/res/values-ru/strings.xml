@@ -114,6 +114,13 @@
     <string name="settings_engine">Обработка пакетов</string>
     <string name="settings_engine_value">Android VpnService · Stream + TUN (Rust)</string>
     <string name="settings_version">Версия</string>
+    <string name="settings_updates">Проверять обновления</string>
+    <string name="settings_updates_desc">Раз в день обращается к сайту.</string>
+    <string name="update_title">Новая версия: %1$s</string>
+    <string name="update_later">Позже</string>
+    <string name="update_download">Скачать</string>
+    <!-- of these texts, as in latest.json on the website -->
+    <string name="language_code">ru</string>
 
     <!-- App Filter -->
     <string name="app_filter_title">Фильтр приложений</string>

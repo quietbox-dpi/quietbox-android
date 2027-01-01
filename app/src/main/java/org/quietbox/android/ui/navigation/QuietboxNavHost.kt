@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,10 +63,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import kotlin.math.sign
+import kotlinx.coroutines.launch
 import org.quietbox.android.R
 import org.quietbox.android.data.PreferencesRepository
 import org.quietbox.android.data.QuietboxRepository
+import org.quietbox.android.data.UpdateChecker
 import org.quietbox.android.ui.components.Overshoot
+import org.quietbox.android.ui.components.UpdateDialog
 import org.quietbox.android.ui.screens.dashboard.DashboardScreen
 import org.quietbox.android.ui.screens.dns.DnsScreen
 import org.quietbox.android.ui.screens.dns.DnsViewModel
@@ -182,6 +186,7 @@ private fun TabItem(tab: TopTab, selected: Boolean, onClick: () -> Unit) {
 fun QuietboxNavHost(
     repository: QuietboxRepository,
     preferencesRepository: PreferencesRepository,
+    updateChecker: UpdateChecker,
     setupViewModel: SetupViewModel,
     dnsViewModel: DnsViewModel,
     onToggleVpn: () -> Unit,
@@ -239,6 +244,16 @@ fun QuietboxNavHost(
     }
     val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
     val showBottomBar = TopTab.entries.any { it.route == currentRoute }
+
+    val update by updateChecker.update.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    update?.takeIf { currentRoute != ROUTE_SETUP }?.let { latest ->
+        UpdateDialog(
+            latest = latest,
+            onLater = { scope.launch { updateChecker.hide(latest.version) } },
+            onDownload = updateChecker::close,
+        )
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },

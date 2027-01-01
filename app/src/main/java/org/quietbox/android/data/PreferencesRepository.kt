@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -47,6 +48,7 @@ data class AndroidPreferences(
     val autoStartOnBoot: Boolean = false,
     val setupCompleted: Boolean = false,
     val animations: Boolean = true,
+    val checkUpdates: Boolean = true,
 )
 
 private val Context.androidPrefsStore: DataStore<Preferences> by preferencesDataStore(name = "android_prefs")
@@ -61,6 +63,9 @@ class PreferencesRepository(private val context: Context) {
         val AUTO_START_ON_BOOT = booleanPreferencesKey("auto_start_on_boot")
         val SETUP_COMPLETED = booleanPreferencesKey("setup_completed")
         val ANIMATIONS = booleanPreferencesKey("animations")
+        val CHECK_UPDATES = booleanPreferencesKey("check_updates")
+        val UPDATES_CHECKED_AT = longPreferencesKey("updates_checked_at")
+        val HIDDEN_UPDATE = stringPreferencesKey("hidden_update")
     }
 
     private val stored: Flow<AndroidPreferences> = context.androidPrefsStore.data.map { p ->
@@ -73,6 +78,7 @@ class PreferencesRepository(private val context: Context) {
             autoStartOnBoot = p[Keys.AUTO_START_ON_BOOT] ?: false,
             setupCompleted = p[Keys.SETUP_COMPLETED] ?: false,
             animations = p[Keys.ANIMATIONS] ?: true,
+            checkUpdates = p[Keys.CHECK_UPDATES] ?: true,
         )
     }
 
@@ -115,6 +121,22 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setAnimations(enabled: Boolean) {
         context.androidPrefsStore.edit { it[Keys.ANIMATIONS] = enabled }
+    }
+
+    suspend fun setCheckUpdates(enabled: Boolean) {
+        context.androidPrefsStore.edit { it[Keys.CHECK_UPDATES] = enabled }
+    }
+
+    suspend fun updatesCheckedAt(): Long = context.androidPrefsStore.data.first()[Keys.UPDATES_CHECKED_AT] ?: 0
+
+    suspend fun setUpdatesCheckedAt(time: Long) {
+        context.androidPrefsStore.edit { it[Keys.UPDATES_CHECKED_AT] = time }
+    }
+
+    suspend fun hiddenUpdate(): String? = context.androidPrefsStore.data.first()[Keys.HIDDEN_UPDATE]
+
+    suspend fun setHiddenUpdate(version: String) {
+        context.androidPrefsStore.edit { it[Keys.HIDDEN_UPDATE] = version }
     }
 
     suspend fun setSetupCompleted(completed: Boolean) {

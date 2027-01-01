@@ -16,12 +16,16 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.quietbox.android.data.AndroidPreferences
 import org.quietbox.android.data.ThemeMode
@@ -94,6 +98,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                app.preferencesRepository.preferences.map { it.checkUpdates }.distinctUntilChanged().collect { on ->
+                    if (on) app.updateChecker.check(getString(R.string.language_code))
+                }
+            }
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && savedInstanceState == null && AppMotion.isOn) {
             AppMotion.contentCovered = true
             splashScreen.setOnExitAnimationListener(::leaveSplash)
@@ -111,6 +122,7 @@ class MainActivity : ComponentActivity() {
                 QuietboxNavHost(
                     repository = app.quietboxRepository,
                     preferencesRepository = app.preferencesRepository,
+                    updateChecker = app.updateChecker,
                     setupViewModel = setupViewModel,
                     dnsViewModel = dnsViewModel,
                     onToggleVpn = { toggleVpn() },
