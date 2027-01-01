@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the button of the website (Hero.astro): the wavy outline on a 200 grid, the power icon on a 24 grid -->
+    <string name="path_halo" translatable="false">M100 12 C112 12 119 20 130 23 C141 26 151 22 160 30 C169 38 167 49 173 59 C179 69 189 74 189 86 C189 98 181 106 181 118 C181 130 187 140 180 150 C173 160 162 160 153 168 C144 176 140 187 128 189 C116 191 107 183 95 184 C83 185 73 192 62 187 C51 182 49 171 40 163 C31 155 20 153 16 141 C12 129 19 120 17 108 C15 96 8 87 12 75 C16 63 27 60 34 50 C41 40 42 29 53 23 C64 17 74 22 85 18 C92 15 95 12 100 12 Z</string>
+    <string name="path_power_line" translatable="false">M12 3v9</string>
+    <string name="path_power_arc" translatable="false">M6.8 6.8a8 8 0 1 0 10.4 0</string>
+</resources>

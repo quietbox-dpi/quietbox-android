@@ -1,7 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.Quietbox" parent="android:Theme.Material.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/splash_dark</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_dark_animated</item>
+        <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="31">500</item>
     </style>
+
+    <!-- the rest is for the splash screen of the next launch, see MainActivity -->
+    <style name="Theme.Quietbox.Light">
+        <item name="android:windowBackground">@color/splash_light</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_light_animated</item>
+    </style>
+
+    <style name="Theme.Quietbox.System" parent="Theme.Quietbox.Light" />
+
+    <style name="Theme.Quietbox.Still">
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_dark</item>
+    </style>
+
+    <style name="Theme.Quietbox.Light.Still">
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_light</item>
+    </style>
+
+    <style name="Theme.Quietbox.System.Still" parent="Theme.Quietbox.Light.Still" />
 </resources>

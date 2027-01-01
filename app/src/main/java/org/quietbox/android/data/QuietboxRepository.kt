@@ -19,7 +19,6 @@ import uniffi.quietbox_android.UiProfile
 import uniffi.quietbox_android.benchmarkDns
 import uniffi.quietbox_android.cancelBlockcheckScan
 import uniffi.quietbox_android.cleanDomainName
-import uniffi.quietbox_android.describeStreamMode
 import uniffi.quietbox_android.loadConfig
 import uniffi.quietbox_android.presetDnsSpecs
 import uniffi.quietbox_android.recommendDns
@@ -72,8 +71,6 @@ class QuietboxRepository(
     fun presetSpecs(): List<String> = presetDnsSpecs()
 
     fun allDnsSpecs(): List<String> = presetDnsSpecs() + _config.value.dnsCustom
-
-    fun streamModeDescription(strategy: String): String = describeStreamMode(strategy)
 
     fun cleanDomain(raw: String): String? = cleanDomainName(raw)
 

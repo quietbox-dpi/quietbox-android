@@ -21,22 +21,17 @@
     <string name="status_connected">Bağlı</string>
     <string name="status_connecting">Bağlanıyor</string>
     <string name="status_disconnected">Kapalı</string>
-    <string name="status_connected_detail">Çalışıyor</string>
     <string name="status_connecting_detail">Yerel VPN tüneli başlatılıyor</string>
     <string name="status_disconnected_detail">Açmak için düğmeye basın</string>
     <string name="action_turn_on">Aç</string>
     <string name="action_turn_off">Kapat</string>
-    <string name="label_active_profile">Etkin profil</string>
-    <string name="label_none">Yok</string>
-    <string name="label_mode">Mod</string>
+    <string name="label_strategy">Strateji</string>
     <string name="label_dns_server">DNS sunucusu</string>
-    <string name="label_covered_domains">Kapsanan alan adları</string>
     <string name="label_all_sites">Tüm siteler</string>
     <string name="label_technical_details">Teknik detaylar</string>
-    <string name="action_change">Değiştir</string>
     <string name="action_start_setup">Kurulumu başlat</string>
-    <string name="vpn_footer_active">Yerel VPN çalışıyor. Uygulamayı arka plana alabilirsiniz.</string>
-    <string name="vpn_footer_ready">Yerel VPN hazır</string>
+    <string name="start_setup_detail">Bağlantınızda işe yarayan stratejiyi bulur</string>
+    <string name="status_connected_detail">Yerel VPN çalışıyor. Uygulamayı arka plana alabilirsiniz.</string>
     <string name="vpn_permission_denied">VPN izni verilmedi.</string>
 
     <!-- Setup -->
@@ -97,6 +92,8 @@
     <string name="theme_light">Açık</string>
     <string name="settings_dynamic_color">Material You renkleri</string>
     <string name="settings_dynamic_color_desc">Duvar kağıdınıza göre sistem renk paletini kullanır.</string>
+    <string name="settings_animations">Animasyonlar</string>
+    <string name="settings_animations_desc">Uygulamadaki bütün hareketler. Kapalıyken daha sakindir ve biraz pil kazandırır.</string>
     <string name="settings_accent_color">Vurgu rengi</string>
     <string name="settings_custom_color">Özel renk</string>
     <string name="action_apply">Uygula</string>
@@ -113,7 +110,6 @@
     <string name="settings_always_on_vpn_desc">Android VPN ayarlarından her zaman açık VPN seçeneğini yönetin.</string>
     <string name="settings_battery_opt">Pil optimizasyonu</string>
     <string name="settings_battery_opt_desc">Arka planda kesilmemesi için pil kısıtlamasını kapatabilirsiniz.</string>
-    <string name="settings_open">Aç</string>
     <string name="settings_about">Hakkında</string>
     <string name="settings_engine">Paket altyapısı</string>
     <string name="settings_engine_value">Android VpnService · Stream + TUN (Rust)</string>
@@ -152,7 +148,6 @@
 
     <!-- Profiles, app filter and notices -->
     <string name="profile_automatic">Otomatik</string>
-    <string name="profile_custom">Özel</string>
     <string name="profiles_domain_count">%1$d alan adı</string>
     <string name="app_filter_all">Tüm uygulamalar</string>
     <string name="app_filter_excluded">%1$d uygulama hariç tutuldu</string>

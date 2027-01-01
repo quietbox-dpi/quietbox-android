@@ -21,22 +21,17 @@
     <string name="status_connected">Connected</string>
     <string name="status_connecting">Connecting</string>
     <string name="status_disconnected">Off</string>
-    <string name="status_connected_detail">Running</string>
     <string name="status_connecting_detail">Starting the local VPN tunnel</string>
     <string name="status_disconnected_detail">Press the button to turn it on</string>
     <string name="action_turn_on">Turn on</string>
     <string name="action_turn_off">Turn off</string>
-    <string name="label_active_profile">Active profile</string>
-    <string name="label_none">None</string>
-    <string name="label_mode">Mode</string>
+    <string name="label_strategy">Strategy</string>
     <string name="label_dns_server">DNS server</string>
-    <string name="label_covered_domains">Covered domains</string>
     <string name="label_all_sites">All sites</string>
     <string name="label_technical_details">Technical details</string>
-    <string name="action_change">Change</string>
     <string name="action_start_setup">Start setup</string>
-    <string name="vpn_footer_active">The local VPN is running. You can leave the app.</string>
-    <string name="vpn_footer_ready">The local VPN is ready</string>
+    <string name="start_setup_detail">Finds the strategy that works on your connection</string>
+    <string name="status_connected_detail">The local VPN is running. You can leave the app.</string>
     <string name="vpn_permission_denied">VPN permission was not granted.</string>
 
     <!-- Setup -->
@@ -97,6 +92,8 @@
     <string name="theme_light">Light</string>
     <string name="settings_dynamic_color">Material You colours</string>
     <string name="settings_dynamic_color_desc">Uses the system colour palette made from your wallpaper.</string>
+    <string name="settings_animations">Animations</string>
+    <string name="settings_animations_desc">Movement in the whole app. Off is calmer and saves a little battery.</string>
     <string name="settings_accent_color">Accent colour</string>
     <string name="settings_custom_color">Custom colour</string>
     <string name="action_apply">Apply</string>
@@ -113,7 +110,6 @@
     <string name="settings_always_on_vpn_desc">Manage the always-on VPN option in the Android VPN settings.</string>
     <string name="settings_battery_opt">Battery optimisation</string>
     <string name="settings_battery_opt_desc">You can lift the battery restriction so that quietbox is not stopped in the background.</string>
-    <string name="settings_open">Open</string>
     <string name="settings_about">About</string>
     <string name="settings_engine">Packet backend</string>
     <string name="settings_engine_value">Android VpnService · Stream + TUN (Rust)</string>
@@ -152,7 +148,6 @@
 
     <!-- Profiles, app filter and notices -->
     <string name="profile_automatic">Automatic</string>
-    <string name="profile_custom">Custom</string>
     <string name="profiles_domain_count">Domains: %1$d</string>
     <string name="app_filter_all">All apps</string>
     <string name="app_filter_excluded">Apps excluded: %1$d</string>

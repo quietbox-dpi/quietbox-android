@@ -60,9 +60,4 @@ object CoreText {
 
     fun error(message: String, text: (Int) -> String): String =
         errors.fold(message) { acc, (english, id) -> acc.replace(english, text(id)) }
-
-    fun modeLabel(profileName: String, streamMode: String, text: (Int) -> String): String {
-        val origin = text(if (profileName == SCAN_PROFILE) R.string.profile_automatic else R.string.profile_custom)
-        return if (streamMode.isBlank()) origin else "$origin · $streamMode"
-    }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the splash screen cannot know the accent colour, so it has none -->
+    <color name="splash_dark">#121412</color>
+    <color name="splash_dark_ink">#E3E5E0</color>
+    <color name="splash_light">#F8FAF6</color>
+    <color name="splash_light_ink">#2E312D</color>
+</resources>

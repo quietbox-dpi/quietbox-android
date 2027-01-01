@@ -27,7 +27,7 @@ data class DnsProviderItem(
     val name: String,
     val shownSpec: String,
     val detail: String,
-    val latencyLabel: String,
+    val latencyMs: Long?,
     val barProgress: Float,
     val poisoned: Boolean,
     val failed: Boolean,
@@ -145,11 +145,7 @@ internal fun buildProviderRows(
             name = name,
             shownSpec = shown.spec,
             detail = detail,
-            latencyLabel = when {
-                shown.failed -> text(R.string.dns_failed)
-                shown.latencyMs == null -> "–"
-                else -> "${shown.latencyMs} ms"
-            },
+            latencyMs = shown.latencyMs,
             barProgress = shown.latencyMs?.let { (it.toFloat() / slowest).coerceIn(0f, 1f) } ?: 0f,
             poisoned = shown.poisoned,
             failed = shown.failed,

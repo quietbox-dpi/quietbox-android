@@ -8,9 +8,16 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.runBlocking
 
 enum class ThemeMode(val key: String) {
     SYSTEM("system"),
@@ -39,6 +46,7 @@ data class AndroidPreferences(
     val blockQuic: Boolean = true,
     val autoStartOnBoot: Boolean = false,
     val setupCompleted: Boolean = false,
+    val animations: Boolean = true,
 )
 
 private val Context.androidPrefsStore: DataStore<Preferences> by preferencesDataStore(name = "android_prefs")
@@ -52,9 +60,10 @@ class PreferencesRepository(private val context: Context) {
         val BLOCK_QUIC = booleanPreferencesKey("block_quic")
         val AUTO_START_ON_BOOT = booleanPreferencesKey("auto_start_on_boot")
         val SETUP_COMPLETED = booleanPreferencesKey("setup_completed")
+        val ANIMATIONS = booleanPreferencesKey("animations")
     }
 
-    val preferences: Flow<AndroidPreferences> = context.androidPrefsStore.data.map { p ->
+    private val stored: Flow<AndroidPreferences> = context.androidPrefsStore.data.map { p ->
         AndroidPreferences(
             themeMode = ThemeMode.fromKey(p[Keys.THEME_MODE]),
             dynamicColor = p[Keys.DYNAMIC_COLOR] ?: false,
@@ -63,10 +72,16 @@ class PreferencesRepository(private val context: Context) {
             blockQuic = p[Keys.BLOCK_QUIC] ?: true,
             autoStartOnBoot = p[Keys.AUTO_START_ON_BOOT] ?: false,
             setupCompleted = p[Keys.SETUP_COMPLETED] ?: false,
+            animations = p[Keys.ANIMATIONS] ?: true,
         )
     }
 
-    suspend fun current(): AndroidPreferences = preferences.first()
+    /** Waits for the disk once, so that the first frame already has the stored theme. */
+    val preferences: StateFlow<AndroidPreferences> =
+        stored.stateIn(CoroutineScope(SupervisorJob() + Dispatchers.IO), SharingStarted.Eagerly, runBlocking { stored.first() })
+
+    /** From the store itself: [preferences] can still have the old value right after a change. */
+    suspend fun current(): AndroidPreferences = stored.first()
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.androidPrefsStore.edit { it[Keys.THEME_MODE] = mode.key }
@@ -96,6 +111,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setAutoStartOnBoot(enabled: Boolean) {
         context.androidPrefsStore.edit { it[Keys.AUTO_START_ON_BOOT] = enabled }
+    }
+
+    suspend fun setAnimations(enabled: Boolean) {
+        context.androidPrefsStore.edit { it[Keys.ANIMATIONS] = enabled }
     }
 
     suspend fun setSetupCompleted(completed: Boolean) {

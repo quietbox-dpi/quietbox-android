@@ -21,22 +21,17 @@
     <string name="status_connected">Подключено</string>
     <string name="status_connecting">Подключение</string>
     <string name="status_disconnected">Выключено</string>
-    <string name="status_connected_detail">Работает</string>
     <string name="status_connecting_detail">Запуск локального VPN-туннеля</string>
     <string name="status_disconnected_detail">Нажмите кнопку, чтобы включить</string>
     <string name="action_turn_on">Включить</string>
     <string name="action_turn_off">Выключить</string>
-    <string name="label_active_profile">Активный профиль</string>
-    <string name="label_none">Нет</string>
-    <string name="label_mode">Режим</string>
+    <string name="label_strategy">Стратегия</string>
     <string name="label_dns_server">DNS-сервер</string>
-    <string name="label_covered_domains">Охват доменов</string>
     <string name="label_all_sites">Все сайты</string>
     <string name="label_technical_details">Технические подробности</string>
-    <string name="action_change">Изменить</string>
     <string name="action_start_setup">Начать настройку</string>
-    <string name="vpn_footer_active">Локальный VPN работает. Приложение можно свернуть.</string>
-    <string name="vpn_footer_ready">Локальный VPN готов</string>
+    <string name="start_setup_detail">Находит стратегию, которая работает на вашем подключении</string>
+    <string name="status_connected_detail">Локальный VPN работает. Приложение можно свернуть.</string>
     <string name="vpn_permission_denied">Разрешение на VPN не предоставлено.</string>
 
     <!-- Setup -->
@@ -97,6 +92,8 @@
     <string name="theme_light">Светлая</string>
     <string name="settings_dynamic_color">Цвета Material You</string>
     <string name="settings_dynamic_color_desc">Использует системную палитру на основе ваших обоев.</string>
+    <string name="settings_animations">Анимация</string>
+    <string name="settings_animations_desc">Все движения в приложении. Без них спокойнее и немного экономится заряд.</string>
     <string name="settings_accent_color">Цвет акцента</string>
     <string name="settings_custom_color">Свой цвет</string>
     <string name="action_apply">Применить</string>
@@ -113,7 +110,6 @@
     <string name="settings_always_on_vpn_desc">Управляйте постоянной VPN в настройках VPN Android.</string>
     <string name="settings_battery_opt">Оптимизация батареи</string>
     <string name="settings_battery_opt_desc">Можно снять ограничение батареи, чтобы quietbox не останавливался в фоне.</string>
-    <string name="settings_open">Открыть</string>
     <string name="settings_about">О приложении</string>
     <string name="settings_engine">Обработка пакетов</string>
     <string name="settings_engine_value">Android VpnService · Stream + TUN (Rust)</string>
@@ -152,7 +148,6 @@
 
     <!-- Profiles, app filter and notices -->
     <string name="profile_automatic">Авто</string>
-    <string name="profile_custom">Свой</string>
     <string name="profiles_domain_count">Домены: %1$d</string>
     <string name="app_filter_all">Все приложения</string>
     <string name="app_filter_excluded">Исключено приложений: %1$d</string>

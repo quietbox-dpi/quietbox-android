@@ -1,0 +1,39 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:name="halo"
+        android:pivotX="100"
+        android:pivotY="100"
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="44"
+        android:translateY="44">
+        <path
+            android:name="wave"
+            android:pathData="@string/path_halo"
+            android:strokeWidth="3.4"
+            android:strokeAlpha="0.4"
+            android:strokeColor="@color/splash_light_ink" />
+    </group>
+    <group
+        android:scaleX="3"
+        android:scaleY="3"
+        android:translateX="108"
+        android:translateY="108">
+        <path
+            android:name="arc"
+            android:pathData="@string/path_power_arc"
+            android:strokeWidth="2.2"
+            android:strokeColor="@color/splash_light_ink"
+            android:strokeLineCap="round" />
+        <path
+            android:name="line"
+            android:pathData="@string/path_power_line"
+            android:strokeWidth="2.2"
+            android:strokeColor="@color/splash_light_ink"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

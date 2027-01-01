@@ -6,16 +6,26 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.window.SplashScreenView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.launch
 import org.quietbox.android.data.AndroidPreferences
+import org.quietbox.android.data.ThemeMode
+import org.quietbox.android.ui.components.AppMotion
 import org.quietbox.android.ui.navigation.QuietboxNavHost
 import org.quietbox.android.ui.screens.dns.DnsViewModel
 import org.quietbox.android.ui.screens.setup.SetupViewModel
@@ -73,10 +83,24 @@ class MainActivity : ComponentActivity() {
             requestVpnStart()
         }
 
-        setContent {
-            val prefs by app.preferencesRepository.preferences.collectAsStateWithLifecycle(
-                initialValue = AndroidPreferences(),
-            )
+        // runs up to the first value at once, so before anything is drawn
+        lifecycleScope.launch {
+            app.preferencesRepository.preferences.collect { prefs ->
+                AppMotion.enabled = prefs.animations
+                askForHighRefreshRate(prefs.animations)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // Android draws the splash before the app runs, so this is for the next launch
+                    splashScreen.setSplashScreenTheme(splashTheme(prefs))
+                }
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && savedInstanceState == null && AppMotion.isOn) {
+            AppMotion.contentCovered = true
+            splashScreen.setOnExitAnimationListener(::leaveSplash)
+        }
+
+        setContent(window.decorView.createLifecycleAwareWindowRecomposer(AppMotion, lifecycle)) {
+            val prefs by app.preferencesRepository.preferences.collectAsStateWithLifecycle()
             val config by app.quietboxRepository.config.collectAsStateWithLifecycle()
 
             QuietboxTheme(
@@ -94,6 +118,41 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppMotion.systemScale = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+    }
+
+    /** Left alone, Android 15 and later draws most animations at 60 Hz. Battery saver still wins over this. */
+    private fun askForHighRefreshRate(high: Boolean) {
+        val display = ContextCompat.getDisplayOrDefault(this)
+        val now = display.mode
+        val fastest = display.supportedModes
+            .filter { it.physicalWidth == now.physicalWidth && it.physicalHeight == now.physicalHeight }
+            .maxByOrNull { it.refreshRate }
+        window.attributes = window.attributes.apply { preferredDisplayModeId = if (high) fastest?.modeId ?: 0 else 0 }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            window.isFrameRatePowerSavingsBalanced = !high
+        }
+    }
+
+    private fun splashTheme(prefs: AndroidPreferences): Int = when (prefs.themeMode) {
+        ThemeMode.DARK -> if (prefs.animations) R.style.Theme_Quietbox else R.style.Theme_Quietbox_Still
+        ThemeMode.LIGHT -> if (prefs.animations) R.style.Theme_Quietbox_Light else R.style.Theme_Quietbox_Light_Still
+        ThemeMode.SYSTEM -> if (prefs.animations) R.style.Theme_Quietbox_System else R.style.Theme_Quietbox_System_Still
+    }
+
+    /** Lets the icon finish drawing itself, then flies through it into the app. */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun leaveSplash(splash: SplashScreenView) {
+        val drawnAt = splash.iconAnimationStart?.plus(splash.iconAnimationDuration ?: Duration.ZERO)
+        val wait = drawnAt?.let { Duration.between(Instant.now(), it).toMillis() }?.coerceIn(0, 500) ?: 0
+        splash.iconView?.animate()?.scaleX(2.4f)?.scaleY(2.4f)?.alpha(0f)?.setStartDelay(wait)?.setDuration(320)
+        splash.animate().alpha(0f).setStartDelay(wait + 60).setDuration(260)
+            .withStartAction { AppMotion.contentCovered = false }
+            .withEndAction { splash.remove() }
     }
 
     override fun onNewIntent(intent: Intent) {

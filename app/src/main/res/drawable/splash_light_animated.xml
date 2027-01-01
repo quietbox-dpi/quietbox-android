@@ -1,0 +1,15 @@
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_light">
+    <target
+        android:name="arc"
+        android:animation="@animator/splash_arc" />
+    <target
+        android:name="line"
+        android:animation="@animator/splash_line" />
+    <target
+        android:name="wave"
+        android:animation="@animator/splash_wave" />
+    <target
+        android:name="halo"
+        android:animation="@animator/splash_halo" />
+</animated-vector>

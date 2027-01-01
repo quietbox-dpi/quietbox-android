@@ -1,39 +1,29 @@
 package org.quietbox.android.ui.screens.profiles
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,7 +45,17 @@ import kotlinx.coroutines.launch
 import org.quietbox.android.R
 import org.quietbox.android.data.CoreText
 import org.quietbox.android.data.QuietboxRepository
+import org.quietbox.android.ui.components.AnimatedRows
+import org.quietbox.android.ui.components.EntryRow
+import org.quietbox.android.ui.components.ExpandArrow
+import org.quietbox.android.ui.components.ScreenColumn
 import org.quietbox.android.ui.components.StatusPill
+import org.quietbox.android.ui.components.TileBody
+import org.quietbox.android.ui.components.TileList
+import org.quietbox.android.ui.components.appear
+import org.quietbox.android.ui.components.popIn
+import org.quietbox.android.ui.components.pressScale
+import org.quietbox.android.ui.components.tileColors
 import uniffi.quietbox_android.UiProfile
 
 @Composable
@@ -68,28 +67,17 @@ fun ProfilesScreen(
     val scope = rememberCoroutineScope()
     var addingNew by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+    ScreenColumn(
+        title = stringResource(R.string.profiles_title),
+        subtitle = stringResource(R.string.profiles_subtitle),
+        modifier = modifier,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.profiles_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = stringResource(R.string.profiles_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
         if (!addingNew) {
-            FilledTonalButton(onClick = { addingNew = true }) {
+            FilledTonalButton(
+                onClick = { addingNew = true },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.appear(),
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
                     contentDescription = null,
@@ -99,8 +87,9 @@ fun ProfilesScreen(
                 Text(stringResource(R.string.profiles_new))
             }
         } else {
-            ProfileEditorCard(
+            ProfileTile(
                 index = null,
+                count = 1,
                 initialName = "",
                 initialStrategy = "",
                 initialDomains = emptyList(),
@@ -123,10 +112,11 @@ fun ProfilesScreen(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            config.profiles.forEachIndexed { index, profile ->
-                ExistingProfileCard(
+        TileList {
+            AnimatedRows(items = config.profiles, key = { it.name }) { index, profile ->
+                ExistingProfileTile(
                     index = index,
+                    count = config.profiles.size,
                     profile = profile,
                     isActive = profile.name == config.active,
                     repository = repository,
@@ -142,14 +132,13 @@ fun ProfilesScreen(
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 
 @Composable
-private fun ExistingProfileCard(
+private fun ExistingProfileTile(
     index: Int,
+    count: Int,
     profile: UiProfile,
     isActive: Boolean,
     repository: QuietboxRepository,
@@ -157,8 +146,9 @@ private fun ExistingProfileCard(
     onUse: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    ProfileEditorCard(
+    ProfileTile(
         index = index,
+        count = count,
         initialName = CoreText.shownProfile(profile.name) { repository.text(it) },
         initialStrategy = profile.strategy,
         initialDomains = profile.domains,
@@ -172,10 +162,10 @@ private fun ExistingProfileCard(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProfileEditorCard(
+private fun ProfileTile(
     index: Int?,
+    count: Int,
     initialName: String,
     initialStrategy: String,
     initialDomains: List<String>,
@@ -206,61 +196,37 @@ private fun ProfileEditorCard(
         domainInput = ""
     }
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (expanded) {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            },
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        if (onCancelNew != null && expanded) {
-                            onCancelNew()
-                        } else {
-                            expanded = !expanded
-                        }
-                    }
-                    .padding(16.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = if (index == null) stringResource(R.string.profiles_new) else initialName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(
-                        imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    val position = index ?: 0
+    val interaction = remember { MutableInteractionSource() }
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        SegmentedListItem(
+            onClick = {
+                if (onCancelNew != null && expanded) {
+                    onCancelNew()
+                } else {
+                    expanded = !expanded
                 }
-
-                // Badges on a dedicated row so narrow screens never truncate profile names like "Otomatik".
+            },
+            interactionSource = interaction,
+            modifier = Modifier
+                .appear()
+                .pressScale(interaction),
+            shapes = ListItemDefaults.segmentedShapes(position, if (expanded) count + 1 else count),
+            verticalAlignment = Alignment.CenterVertically,
+            colors = tileColors(),
+            // below the name, so that narrow screens never cut it short
+            supportingContent = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 ) {
                     if (isActive) {
                         StatusPill(
                             text = stringResource(R.string.profiles_active),
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.popIn(turn = 40f),
                         )
                     }
                     if (domains.isEmpty()) {
@@ -269,126 +235,125 @@ private fun ProfileEditorCard(
                         Text(
                             text = stringResource(R.string.profiles_domain_count, domains.size),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
-            }
+            },
+            trailingContent = {
+                ExpandArrow(expanded)
+            },
+        ) {
+            Text(
+                text = if (index == null) stringResource(R.string.profiles_new) else initialName,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
 
-            AnimatedVisibility(visible = expanded) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                ) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        label = { Text(stringResource(R.string.profiles_name_label)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+        AnimatedVisibility(visible = expanded) {
+            TileBody(position + 1, count + 1) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.profiles_name_label)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                OutlinedTextField(
+                    value = strategy,
+                    onValueChange = { strategy = it },
+                    label = { Text(stringResource(R.string.profiles_strategy_label)) },
+                    placeholder = { Text(stringResource(R.string.profiles_strategy_placeholder)) },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    minLines = 2,
+                    maxLines = 4,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.profiles_domains_label),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
                     )
-
-                    OutlinedTextField(
-                        value = strategy,
-                        onValueChange = { strategy = it },
-                        label = { Text(stringResource(R.string.profiles_strategy_label)) },
-                        placeholder = { Text(stringResource(R.string.profiles_strategy_placeholder)) },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                        minLines = 2,
-                        maxLines = 4,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (domains.isEmpty()) {
                         Text(
-                            text = stringResource(R.string.profiles_domains_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
+                            text = stringResource(R.string.profiles_domains_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        if (domains.isEmpty()) {
-                            Text(
-                                text = stringResource(R.string.profiles_domains_empty),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        } else {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                domains.forEach { domain ->
-                                    InputChip(
-                                        selected = false,
-                                        onClick = { domains.remove(domain) },
-                                        label = { Text(domain) },
-                                        trailingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Close,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                        },
-                                    )
-                                }
-                            }
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
+                    } else {
+                        FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            OutlinedTextField(
-                                value = domainInput,
-                                onValueChange = { domainInput = it },
-                                label = { Text(stringResource(R.string.profiles_add_domain_label)) },
-                                placeholder = { Text(stringResource(R.string.setup_add_site_placeholder)) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = { addDomainsFromInput() }),
-                                modifier = Modifier.weight(1f),
-                            )
-                            FilledTonalButton(onClick = addDomainsFromInput) {
-                                Text(stringResource(R.string.action_add))
+                            domains.forEach { domain ->
+                                InputChip(
+                                    modifier = Modifier.popIn(),
+                                    selected = false,
+                                    onClick = { domains.remove(domain) },
+                                    label = { Text(domain) },
+                                    trailingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    },
+                                )
                             }
                         }
                     }
 
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    EntryRow(
+                        value = domainInput,
+                        onValueChange = { domainInput = it },
+                        label = stringResource(R.string.profiles_add_domain_label),
+                        placeholder = stringResource(R.string.setup_add_site_placeholder),
+                        button = stringResource(R.string.action_add),
+                        onSubmit = addDomainsFromInput,
+                    )
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Button(
+                        onClick = {
+                            val combined = domains.toMutableList()
+                            for (raw in domainInput.split(' ', ',', '\n').filter { it.isNotBlank() }) {
+                                combined.add(raw.trim())
+                            }
+                            domainInput = ""
+                            onSave(name, strategy, combined)
+                        },
+                        shapes = ButtonDefaults.shapes(),
                     ) {
-                        Button(
-                            onClick = {
-                                val combined = domains.toMutableList()
-                                for (raw in domainInput.split(' ', ',', '\n').filter { it.isNotBlank() }) {
-                                    combined.add(raw.trim())
-                                }
-                                domainInput = ""
-                                onSave(name, strategy, combined)
-                            },
+                        Text(stringResource(R.string.action_save))
+                    }
+                    if (index != null && !isActive) {
+                        FilledTonalButton(onClick = onUse, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(R.string.action_use))
+                        }
+                    }
+                    if (index != null) {
+                        OutlinedButton(
+                            onClick = onDelete,
+                            shapes = ButtonDefaults.shapes(),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error,
+                            ),
                         ) {
-                            Text(stringResource(R.string.action_save))
+                            Text(stringResource(R.string.action_delete))
                         }
-                        if (index != null && !isActive) {
-                            FilledTonalButton(onClick = onUse) {
-                                Text(stringResource(R.string.action_use))
-                            }
-                        }
-                        if (index != null) {
-                            OutlinedButton(
-                                onClick = onDelete,
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error,
-                                ),
-                            ) {
-                                Text(stringResource(R.string.action_delete))
-                            }
-                        }
-                        if (onCancelNew != null) {
-                            OutlinedButton(onClick = onCancelNew) {
-                                Text(stringResource(R.string.action_cancel))
-                            }
+                    }
+                    if (onCancelNew != null) {
+                        OutlinedButton(onClick = onCancelNew, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(R.string.action_cancel))
                         }
                     }
                 }

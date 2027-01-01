@@ -153,23 +153,3 @@ pub fn validate_dns_server(spec: String) -> Result<String, QuietboxError> {
 pub fn clean_domain_name(input: String) -> Option<String> {
     clean_domain(&input)
 }
-
-#[uniffi::export]
-pub fn describe_stream_mode(flags: String) -> String {
-    let Ok(strategy) = flags.parse::<Strategy>() else { return String::new() };
-    let Kind::Stream(s) = strategy.kind else { return String::new() };
-    let mut parts = Vec::new();
-    if s.tlsrec.is_some() {
-        parts.push("TLSRec");
-    }
-    if !s.cuts.is_empty() {
-        parts.push("Split");
-    }
-    if s.disorder {
-        parts.push("Disorder");
-    }
-    if s.oob {
-        parts.push("OOB");
-    }
-    parts.join(" + ")
-}
