@@ -116,6 +116,11 @@
     <string name="settings_version">Sürüm</string>
     <string name="settings_updates">Güncellemeleri denetle</string>
     <string name="settings_updates_desc">Günde bir kez web sitesine bakar.</string>
+    <string name="settings_check_now">Şimdi denetle</string>
+    <string name="settings_check_now_desc">Yeni sürüm olup olmadığına hemen bakar.</string>
+    <string name="update_checking">Yeni sürüm aranıyor…</string>
+    <string name="update_none">En yeni sürümü kullanıyorsunuz.</string>
+    <string name="update_failed">Web sitesine ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.</string>
     <string name="update_title">Yeni sürüm: %1$s</string>
     <string name="update_later">Sonra</string>
     <string name="update_download">İndir</string>

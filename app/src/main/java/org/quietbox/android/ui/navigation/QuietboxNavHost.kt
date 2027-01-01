@@ -313,6 +313,16 @@ fun QuietboxNavHost(
                         navController.navigate(ROUTE_SETUP)
                     },
                     onOpenAppFilter = { navController.navigate(ROUTE_APP_FILTER) },
+                    onCheckNow = {
+                        scope.launch {
+                            repository.showNotice(repository.text(R.string.update_checking))
+                            when (updateChecker.checkNow(repository.text(R.string.language_code))) {
+                                true -> repository.dismissNotice()
+                                false -> repository.showNotice(repository.text(R.string.update_none))
+                                null -> repository.showNotice(repository.text(R.string.update_failed))
+                            }
+                        }
+                    },
                 )
             }
             composable(ROUTE_SETUP) {

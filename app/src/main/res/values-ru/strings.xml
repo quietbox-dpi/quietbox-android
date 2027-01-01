@@ -116,6 +116,11 @@
     <string name="settings_version">Версия</string>
     <string name="settings_updates">Проверять обновления</string>
     <string name="settings_updates_desc">Раз в день обращается к сайту.</string>
+    <string name="settings_check_now">Проверить сейчас</string>
+    <string name="settings_check_now_desc">Сразу проверяет, есть ли новая версия.</string>
+    <string name="update_checking">Поиск новой версии…</string>
+    <string name="update_none">У вас новейшая версия.</string>
+    <string name="update_failed">Не удалось связаться с сайтом. Проверьте подключение и попробуйте ещё раз.</string>
     <string name="update_title">Новая версия: %1$s</string>
     <string name="update_later">Позже</string>
     <string name="update_download">Скачать</string>

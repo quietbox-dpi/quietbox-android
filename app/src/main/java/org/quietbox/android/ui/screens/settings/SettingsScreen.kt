@@ -76,6 +76,7 @@ fun SettingsScreen(
     preferencesRepository: PreferencesRepository,
     onOpenSetup: () -> Unit,
     onOpenAppFilter: () -> Unit,
+    onCheckNow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val config by repository.config.collectAsStateWithLifecycle()
@@ -247,14 +248,14 @@ fun SettingsScreen(
 
         TileList(title = stringResource(R.string.settings_about)) {
             SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(0, 3),
+                shapes = ListItemDefaults.segmentedShapes(0, 4),
                 colors = tileColors(),
                 contentPadding = TilePadding,
             ) {
                 TileText(stringResource(R.string.settings_engine), stringResource(R.string.settings_engine_value))
             }
             SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(1, 3),
+                shapes = ListItemDefaults.segmentedShapes(1, 4),
                 colors = tileColors(),
                 contentPadding = TilePadding,
             ) {
@@ -262,13 +263,20 @@ fun SettingsScreen(
             }
             SwitchTile(
                 index = 2,
-                count = 3,
+                count = 4,
                 title = stringResource(R.string.settings_updates),
                 supporting = stringResource(R.string.settings_updates_desc),
                 checked = prefs.checkUpdates,
                 onCheckedChange = { enabled ->
                     scope.launch { preferencesRepository.setCheckUpdates(enabled) }
                 },
+            )
+            LinkTile(
+                index = 3,
+                count = 4,
+                title = stringResource(R.string.settings_check_now),
+                supporting = stringResource(R.string.settings_check_now_desc),
+                onClick = onCheckNow,
             )
         }
     }

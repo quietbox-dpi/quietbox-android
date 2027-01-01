@@ -21,15 +21,19 @@ class UpdateChecker(private val preferences: PreferencesRepository) {
     val update: StateFlow<Latest?> = _update.asStateFlow()
 
     suspend fun check(language: String) {
-        val now = System.currentTimeMillis()
         // also when the clock was set back, or it could take years
-        if (abs(now - preferences.updatesCheckedAt()) < DAY) return
-        // the website cannot be reached: try again when the app is opened the next time
-        val latest = withContext(Dispatchers.IO) { runCatching { read(fetch(), language) }.getOrNull() } ?: return
-        preferences.setUpdatesCheckedAt(now)
-        if (isNewer(latest.version, BuildConfig.VERSION_NAME) && latest.version != preferences.hiddenUpdate()) {
-            _update.value = latest
-        }
+        if (abs(System.currentTimeMillis() - preferences.updatesCheckedAt()) < DAY) return
+        checkNow(language, hidden = preferences.hiddenUpdate())
+    }
+
+    /** Whether there is a newer version than this one, apart from [hidden]. Null if the website cannot be reached. */
+    suspend fun checkNow(language: String, hidden: String? = null): Boolean? {
+        // without an answer it does not count as a check, so the next opening of the app tries again
+        val latest = withContext(Dispatchers.IO) { runCatching { read(fetch(), language) }.getOrNull() } ?: return null
+        preferences.setUpdatesCheckedAt(System.currentTimeMillis())
+        if (!isNewer(latest.version, BuildConfig.VERSION_NAME) || latest.version == hidden) return false
+        _update.value = latest
+        return true
     }
 
     /** Closes the message, which comes back with the next check. */
