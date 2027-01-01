@@ -10,7 +10,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "org.quietbox.android"
+        applicationId = "io.github.quietbox_dpi.android"
         minSdk = 26
         targetSdk = 35
         versionCode = 3
