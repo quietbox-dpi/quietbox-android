@@ -25,11 +25,11 @@ on Android 13 and later it can be changed for the app alone in the system settin
 ### Automated (GitHub Actions)
 
 Every push and pull request builds the Rust library for `arm64-v8a`, `armeabi-v7a`, and `x86_64`,
-runs Rust and Android unit tests + lint, and uploads a debug APK artifact.
+runs Rust and Android unit tests + lint, and uploads an optimized test APK.
 
 ### Local build
 
-Requires Android SDK (API 35), Android NDK (r27+), JDK 17/21, Rust toolchain, and `cargo-ndk`:
+Requires Android SDK (API 37), Android NDK (r27+), JDK 17/21, Rust toolchain, and `cargo-ndk`:
 
 ```bash
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
@@ -45,7 +45,7 @@ cargo run --features bindgen-cli --bin uniffi-bindgen -- \
   --language kotlin --out-dir ../app/src/main/java
 
 cd ..
-gradle assembleDebug
+gradle assemblePreview
 ```
 
 ## Updating shared crates

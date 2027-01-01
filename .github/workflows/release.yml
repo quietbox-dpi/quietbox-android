@@ -19,7 +19,7 @@ jobs:
 
       # A new key per build would make Android refuse to install one build over another.
       - name: Use the fixed debug signing key
-        if: contains(github.ref_name, 'debug')
+        if: contains(github.ref_name, '-')
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
@@ -29,19 +29,19 @@ jobs:
           # runners set XDG_CONFIG_HOME, and then Gradle looks there
           echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
 
-      - name: Assemble Debug APK (debug tag)
-        if: contains(github.ref_name, 'debug')
+      - name: Assemble the test APK (a tag with a suffix, such as v0.3-testing)
+        if: contains(github.ref_name, '-')
         run: |
-          gradle assembleDebug
+          gradle assemblePreview
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/quietbox-android-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/preview/app-preview.apk "dist/quietbox-android-${GITHUB_REF_NAME}.apk"
 
       - name: Assemble Release APK
-        if: ${{ !contains(github.ref_name, 'debug') }}
+        if: ${{ !contains(github.ref_name, '-') }}
         run: gradle assembleRelease
 
       - name: Sign APK if keystore secrets are configured
-        if: ${{ !contains(github.ref_name, 'debug') && env.KEYSTORE_BASE64 != '' }}
+        if: ${{ !contains(github.ref_name, '-') && env.KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -50,7 +50,7 @@ jobs:
         run: |
           mkdir -p dist
           echo "$KEYSTORE_BASE64" | base64 --decode > release.keystore
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
             --ks release.keystore \
             --ks-pass "pass:${KEYSTORE_PASSWORD}" \
             --ks-key-alias "${KEY_ALIAS}" \
@@ -60,7 +60,7 @@ jobs:
           rm -f release.keystore
 
       - name: Rename unsigned APK if no keystore configured
-        if: ${{ !contains(github.ref_name, 'debug') && env.KEYSTORE_BASE64 == '' }}
+        if: ${{ !contains(github.ref_name, '-') && env.KEYSTORE_BASE64 == '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |

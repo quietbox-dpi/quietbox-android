@@ -64,17 +64,17 @@ jobs:
           # runners set XDG_CONFIG_HOME, and then Gradle looks there
           echo "ANDROID_USER_HOME=$HOME/.android" >> "$GITHUB_ENV"
 
-      - name: Run Android unit tests, lint, and assemble Debug APK
+      - name: Run Android unit tests, lint, and assemble the test APK
         run: |
           set -o pipefail
-          gradle testDebugUnitTest lintDebug assembleDebug --console=plain 2>&1 | tee /tmp/gradle.log || {
+          gradle testDebugUnitTest lintDebug assemblePreview --console=plain 2>&1 | tee /tmp/gradle.log || {
             grep -E "(^e: |FAILURE:|> Task .* FAILED|Error:|Exception)" /tmp/gradle.log | head -n 30 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
 
-      - name: Upload Debug APK
+      - name: Upload the test APK
         uses: actions/upload-artifact@v4
         with:
-          name: quietbox-android-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: quietbox-android-testing
+          path: app/build/outputs/apk/preview/*.apk
           if-no-files-found: error

@@ -32,6 +32,14 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        // What testers get, never the debug build: a debuggable app is far too slow. The id and key are those of the
+        // debug builds before it, so it installs over them.
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-testing"
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {

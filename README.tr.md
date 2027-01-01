@@ -25,11 +25,11 @@ Android 13 ve sonrasında sistem ayarlarından yalnızca bu uygulama için deği
 ### Otomatik (GitHub Actions)
 
 Her push ve pull request; Rust kütüphanesini `arm64-v8a`, `armeabi-v7a` ve `x86_64` için derler,
-Rust ve Android birim testlerini ve lint'i çalıştırır, bir debug APK'sı yükler.
+Rust ve Android birim testlerini ve lint'i çalıştırır, optimize edilmiş bir test APK'sı yükler.
 
 ### Yerel derleme
 
-Android SDK (API 35), Android NDK (r27+), JDK 17/21, Rust araç zinciri ve `cargo-ndk` gerekir:
+Android SDK (API 37), Android NDK (r27+), JDK 17/21, Rust araç zinciri ve `cargo-ndk` gerekir:
 
 ```bash
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
@@ -45,7 +45,7 @@ cargo run --features bindgen-cli --bin uniffi-bindgen -- \
   --language kotlin --out-dir ../app/src/main/java
 
 cd ..
-gradle assembleDebug
+gradle assemblePreview
 ```
 
 ## Ortak crate'leri güncelleme

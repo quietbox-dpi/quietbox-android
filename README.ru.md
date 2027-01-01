@@ -25,11 +25,11 @@
 ### Автоматическая (GitHub Actions)
 
 Каждый push и pull request собирает библиотеку Rust для `arm64-v8a`, `armeabi-v7a` и `x86_64`,
-запускает модульные тесты Rust и Android и lint, а затем загружает отладочный APK.
+запускает модульные тесты Rust и Android и lint, а затем загружает оптимизированный тестовый APK.
 
 ### Локальная сборка
 
-Нужны Android SDK (API 35), Android NDK (r27+), JDK 17/21, инструменты Rust и `cargo-ndk`:
+Нужны Android SDK (API 37), Android NDK (r27+), JDK 17/21, инструменты Rust и `cargo-ndk`:
 
 ```bash
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
@@ -45,7 +45,7 @@ cargo run --features bindgen-cli --bin uniffi-bindgen -- \
   --language kotlin --out-dir ../app/src/main/java
 
 cd ..
-gradle assembleDebug
+gradle assemblePreview
 ```
 
 ## Обновление общих крейтов
